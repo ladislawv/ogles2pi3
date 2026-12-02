@@ -2437,6 +2437,7 @@ were written on, read that section's "Another machine" first.
    it. `release/build_release.sh dist sdl`: the six archives and `SHA256SUMS` in `release/dist/` (beta 3's
    are on the `v1.4-beta3` pre-release); the user archive's library is the build's
    (`$VER: ogles2.library 1.4 (02.12.2026) 1.4-beta4`), its compiler stamped `20261114-165830 c5acf2a2c969`.
-   **Owed:** the archives on the cards (`beta_run.sh`, the beta's library in `LIBS:`: an installed 1.4
-   wins over a package's), the tag and the GitHub pre-release (on request), and the Pi 3 card's list
-   above.
+   Tag `v1.4-beta4` (98a7fc4) and a GitHub pre-release on `ladislawv/ogles2pi3` with the six archives and
+   `SHA256SUMS` (2026-12-02, the developer's request; README.md links it). **Owed:** the archives on the
+   cards (`beta_run.sh`, the beta's library in `LIBS:`: an installed 1.4 wins over a package's), and the
+   Pi 3 card's list above.
