@@ -39,6 +39,7 @@ static BOOL known_tag(Tag t)
     case OGLES2_CCT_PISTORM_MSAA:
     case OGLES2_CCT_DEBUG_SHADER_LOG:
     case OGLES2_CCT_SHARE_WITH:
+    case OGLES2_CCT_PISTORM_SWAP_BEHAVIOR:
         return TRUE;
     default:
         return FALSE;
@@ -56,6 +57,13 @@ struct OGLES2Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
     struct OGLES2Context *with = (struct OGLES2Context *)GetTagData(OGLES2_CCT_SHARE_WITH, 0, tags);
     ULONG why = OGLES2_CCE_OK;
 
+    if ((t = FindTagItem(OGLES2_CCT_PISTORM_SWAP_BEHAVIOR, tags)) != 0 && t->ti_Data != OGLES2_SWAP_PRESERVED &&
+        t->ti_Data != OGLES2_SWAP_DESTROYED) {
+        ogles2_log("aglCreateContext2: OGLES2_CCT_PISTORM_SWAP_BEHAVIOR 0x%08lx is neither PRESERVED nor DESTROYED",
+                   t->ti_Data);
+        why = OGLES2_CCE_BAD_TAGS;
+        goto fail;
+    }
     if (with && !ogles2_context_valid(with)) {
         ogles2_log("aglCreateContext2: OGLES2_CCT_SHARE_WITH 0x%08lx is not a context", (ULONG)with);
         why = OGLES2_CCE_BAD_TAGS;
@@ -165,6 +173,36 @@ struct OGLES2Context *ogles2_aglCreateContext2(ULONG *errcode, struct TagItem *t
             ctx->msaa = t->ti_Data >= 2;
         else if (GetVar((STRPTR) "OGLES2/MSAA", (STRPTR)var, sizeof(var), GVF_GLOBAL_ONLY) > 0)
             ctx->msaa = var[0] >= '2' && var[0] <= '9';
+        /* The colour after aglSwapBuffers (frame.c; EGL_SWAP_BEHAVIOR, whose
+         * initial value EGL leaves to the implementation): the tag, else
+         * ENV:OGLES2/SwapPreserve, else destroyed, as phone drivers' EGL
+         * gives it: the next frame's first job does not read the old
+         * picture back into the tiles (all of it, for a program that never
+         * clears its colour: Quake III). The library's own displays are
+         * written by the GPU alone (display.c): a screen of its own and a
+         * window that is all of its screen show what the GPU stores
+         * (whatever else opens there is drawn over by the next frame
+         * anyway), and the window copy's bitmap is the library's, only read
+         * (the ClipBlit, glReadPixels, glCopyTex*). An application's bitmap
+         * is the program's: it may draw into it between frames (text over
+         * the picture, a background under the next frame) and present it
+         * itself, so its picture is kept unless asked. aglSetBitmap and
+         * aglSetParams2's window keep a context's kind of display. */
+        {
+            const char *from;
+            if ((t = FindTagItem(OGLES2_CCT_PISTORM_SWAP_BEHAVIOR, tags)) != 0) {
+                ctx->swap_preserve = t->ti_Data == OGLES2_SWAP_PRESERVED;
+                from = "OGLES2_CCT_PISTORM_SWAP_BEHAVIOR";
+            } else if (GetVar((STRPTR) "OGLES2/SwapPreserve", (STRPTR)var, sizeof(var), GVF_GLOBAL_ONLY) > 0) {
+                ctx->swap_preserve = var[0] == '1';
+                from = "ENV:OGLES2/SwapPreserve";
+            } else {
+                ctx->swap_preserve = GetTagData(OGLES2_CCT_BITMAP, 0, tags) != 0;
+                from = ctx->swap_preserve ? "the default for an application's bitmap" : "the default";
+            }
+            ogles2_log("aglCreateContext2: the colour %s by aglSwapBuffers (%s)",
+                       (ULONG)(ctx->swap_preserve ? "preserved" : "destroyed"), (ULONG)from);
+        }
         ctx->v3d = ogles2_device_context_new((UWORD)ctx->width, (UWORD)ctx->height, v3d_depth, ctx->msaa);
         if (!ctx->v3d) {
             ogles2_display_close(&ctx->display);

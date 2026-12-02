@@ -7,10 +7,13 @@
  * For each kind: six clear colours, each held 1 s and read back at the centre
  * and the four corners of what is actually shown (the window after the
  * ClipBlit, the screen, or the application's bitmap; SCREENWINDOW is a
- * window that is all of a screen of the test's, as SDL's fullscreen); a frame that clears
- * only depth must keep the picture (the tile buffer loads it); a 2 s fade to
- * watch; 100 frames timed; and the context's GPU memory must be returned when
- * it is destroyed. About 10 s per kind.
+ * window that is all of a screen of the test's, as SDL's fullscreen); with
+ * the colour preserved across the swap (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR),
+ * a frame that clears only depth must keep the picture (the tile buffer
+ * loads it) and a frame that clears one scissored corner must keep the rest;
+ * a 2 s fade to watch; 100 frames timed; and the context's GPU memory must
+ * be returned when it is destroyed. About 10 s per kind. Also: the tag with
+ * another value fails aglCreateContext2 with OGLES2_CCE_BAD_TAGS.
  */
 #include <stdio.h>
 #include <string.h>
@@ -92,6 +95,12 @@ static int shows(struct readback *r, ULONG want, ULONG *got)
     return 1;
 }
 
+/* The shown pixel at x, y of GL's coordinates (0,0 the bottom-left). */
+static ULONG shown_at(struct readback *r, int x, int y)
+{
+    return ReadRGBPixel(r->rp, (UWORD)(r->x0 + x), (UWORD)(r->y0 + r->h - 1 - y)) & 0xFFFFFF;
+}
+
 static void run_kind(const char *kind, void *ctx, struct readback *r)
 {
     static const float colours[6][3] = {
@@ -114,8 +123,13 @@ static void run_kind(const char *kind, void *ctx, struct readback *r)
         sprintf(msg, "clear to %06lx shows %06lx", (unsigned long)want, (unsigned long)got);
         check(ok, msg, kind);
     }
-    /* A frame that clears only depth: the GPU job must load the colour that
-     * is shown and store it back unchanged (magenta stays, 1 s). */
+    /* A frame that clears only depth, the colour preserved across the swap
+     * (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR; only an application's bitmap
+     * preserves it by default): the GPU job must load the colour that is
+     * shown and store it back unchanged (magenta stays, 1 s). Destroyed, the
+     * default elsewhere, that frame's colour is undefined (EGL's
+     * EGL_BUFFER_DESTROYED): nothing to check. */
+    aglSetParamsTags2(OGLES2_CCT_PISTORM_SWAP_BEHAVIOR, OGLES2_SWAP_PRESERVED, TAG_DONE);
     glClearColor(1, 0, 1, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     aglSwapBuffers();
@@ -124,9 +138,30 @@ static void run_kind(const char *kind, void *ctx, struct readback *r)
     aglSwapBuffers();
     Delay(50);
     ok = shows(r, 0xFF00FF, &got);
-    sprintf(msg, "a frame that clears only depth keeps the picture (%06lx)", (unsigned long)got);
+    sprintf(msg, "preserved: a frame that clears only depth keeps the picture (%06lx)", (unsigned long)got);
     check(ok, msg, kind);
+    /* Preserved: a frame that clears only a 16x16 corner (the scissor box:
+     * drawn as a rectangle, a GPU job that loads the picture first) keeps
+     * the rest of the last picture (green corner over magenta, 1 s). */
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(0, 0, 16, 16);
+    glClearColor(0, 1, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glDisable(GL_SCISSOR_TEST);
+    aglSwapBuffers();
+    Delay(50);
+    {
+        ULONG corner = shown_at(r, 4, 4), rest = shown_at(r, r->w / 2, r->h / 2),
+              far = shown_at(r, r->w - 1, r->h - 1);
+        sprintf(msg, "preserved: a frame clearing one scissored corner keeps the rest (corner %06lx, "
+                     "centre %06lx, far corner %06lx)",
+                (unsigned long)corner, (unsigned long)rest, (unsigned long)far);
+        check(near(corner, 0x00FF00) && near(rest, 0xFF00FF) && near(far, 0xFF00FF), msg, kind);
+    }
     check(glGetError() == GL_NO_ERROR, "no GL error", kind);
+    /* Back to the kind's default (the log names it at the create). */
+    aglSetParamsTags2(OGLES2_CCT_PISTORM_SWAP_BEHAVIOR,
+                      strcmp(kind, "application bitmap") ? OGLES2_SWAP_DESTROYED : OGLES2_SWAP_PRESERVED, TAG_DONE);
 
     /* A slow fade from red to blue, 2 s, to watch for flicker. */
     for (i = 0; i <= 50; i++) {
@@ -439,6 +474,17 @@ int main(int argc, char **argv)
         return 20;
     }
     printf("     GL_RENDERER (first context decides): see the log\n");
+    {
+        /* A swap behaviour that is neither of EGL's two is refused. */
+        ULONG err = 0;
+        void *bad = aglCreateContextTags2(&err, OGLES2_CCT_PISTORM_SWAP_BEHAVIOR, 1, OGLES2_CCT_PISTORM_WIDTH, 64,
+                                          OGLES2_CCT_PISTORM_HEIGHT, 64, TAG_DONE);
+        char msg[100];
+        sprintf(msg, "OGLES2_CCT_PISTORM_SWAP_BEHAVIOR 1 refused with BAD_TAGS (error %lu)", (unsigned long)err);
+        check(!bad && err == OGLES2_CCE_BAD_TAGS, msg, "swap behaviour");
+        if (bad)
+            aglDestroyContext(bad);
+    }
     for (i = 1; i < argc || all; i++) {
         const char *a = all ? 0 : argv[i];
         if (all || !strcmp(a, "WINDOW"))

@@ -250,15 +250,17 @@ static void build_render(struct OGLES2Context *ctx, struct zs_save *store_zs)
         DoCommand(v, v3d_OP_INCREMENT_SEMAPHORE);
     DoCommand(v, v3d_OP_FLUSH);
 
-    /* Generic tile list: load colour unless it is cleared, store it to the
-     * render bitmap. Depth: early clear, no load, no store (see the top). */
+    /* Generic tile list: load colour unless it is cleared or was discarded
+     * before the job began (job.c: the program's discard, or the swap's for
+     * a context that does not preserve its colour), store it to the render
+     * bitmap. Depth: early clear, no load, no store (see the top). */
     v->current_buf = &v->tile_list_buf[s];
     SetBuffer(v, &v->tile_list_buf[s]);
     start = CurrentBufferAddress(v);
     DoCommand(v, v3d_OP_TILE_COORDINATES_IMPLICIT);
     /* Probe Y: Flip Y on both, with the height it needs (Mesa's XML: "used
      * for y flip"). */
-    if (!clear_color)
+    if (!clear_color && !(ctx->job_noload & OGLES2_DISCARD_COLOR))
         LoadTileBufferGeneral(v, v3d_RENDER_TARGET_0, V3D_MEMORY_FORMAT_RASTER, flip_y,
                               V3D_DECIMATE_MODE_SAMPLE_0, V3D_OUTPUT_IMAGE_FORMAT_RGBA8, FALSE, FALSE,
                               d->rb_swap, d->bprow, flip_y ? height : 0, d->base);
@@ -313,8 +315,10 @@ static void build_render(struct OGLES2Context *ctx, struct zs_save *store_zs)
     abgr = (argb & 0xFF00FF00UL) | ((argb & 0x00FF0000UL) >> 16) | ((argb & 0x000000FFUL) << 16);
     TileRenderingModeCFGClearColorsPart1(v, 0, abgr);
     if (ctx->probe & OGLES2_PROBE_LOG_CLEAR)
-        ogles2_log("job: frame %lu, clear %s, ARGB %08lx, packet ABGR %08lx", ctx->frames,
-                   clear_color ? "colour" : "no colour", argb, abgr);
+        ogles2_log("job: frame %lu, clear %s, ARGB %08lx, packet ABGR %08lx; colour %s", ctx->frames,
+                   clear_color ? "colour" : "no colour", argb, abgr,
+                   (ULONG)(clear_color ? "cleared"
+                           : (ctx->job_noload & OGLES2_DISCARD_COLOR) ? "discarded, not loaded" : "loaded"));
     TileRenderingModeCFGColor(v, 1, V3D_INTERNAL_BPP_32, V3D_INTERNAL_TYPE_8, 0);
     TileRenderingModeCFGZSClearValues(v, ctx->job_clear_zs ? ctx->job_clear_stencil : 0,
                                       ctx->job_clear_zs ? ctx->job_clear_depth : 1.0f);

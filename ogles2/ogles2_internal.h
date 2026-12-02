@@ -589,6 +589,10 @@ struct OGLES2Context
     UBYTE marker_depth;             /* EXT_debug_marker: groups pushed (debug.c) */
     UBYTE job_discard;              /* EXT_discard_framebuffer: OGLES2_DISCARD_* the open job does not store */
     UBYTE job_noload;               /* and those it does not load (discarded before it began) */
+    UBYTE default_discarded;        /* the default framebuffer's colour discarded with no job of it open
+                                     * (OGLES2_DISCARD_COLOR: fbo.c, frame.c): its next job does not load it */
+    BOOL swap_preserve;             /* OGLES2_CCT_PISTORM_SWAP_BEHAVIOR: aglSwapBuffers keeps the colour;
+                                     * otherwise it discards it, as above (frame.c, context.c) */
 };
 
 #define OGLES2_DISCARD_COLOR   1

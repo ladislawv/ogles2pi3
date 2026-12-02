@@ -120,6 +120,7 @@ struct vc4_ctx
     struct vc4_job blit;
     BOOL blit_ready;
     UBYTE told_target, t_clear, t_load, t_store, t_clear_s; /* job_build's, logged at job_end (P5) */
+    UBYTE t_noload;                                         /* and the colour discarded, not loaded */
     ULONG t_clear_z;
     /* the draw's */
     struct vc4_draw *draw;

@@ -129,6 +129,9 @@ ogles2.library/--background--                   ogles2.library/--background--
                        Read when a program opens the library.
        OGLES2/MSAA     4 or 0: 4x multisampling for contexts created
                        without OGLES2_CCT_PISTORM_MSAA.
+       OGLES2/SwapPreserve 1 or 0: the colour kept across aglSwapBuffers()
+                       or not, for contexts created without
+                       OGLES2_CCT_PISTORM_SWAP_BEHAVIOR (see there).
 
    CONFORMANCE
        The Khronos dEQP-GLES2 must-pass list (17,165 cases) on an A1200.
@@ -355,6 +358,19 @@ ogles2.library/aglCreateContext2               ogles2.library/aglCreateContext2
                compiled variant (instructions, threads, spills).
            OGLES2_CCT_PISTORM_MSAA (ULONG): 0 or 4 samples per pixel for
                the default framebuffer; without the tag, ENV:OGLES2/MSAA.
+           OGLES2_CCT_PISTORM_SWAP_BEHAVIOR (ULONG): what aglSwapBuffers()
+               leaves in the default framebuffer's colour, as EGL's
+               EGL_SWAP_BEHAVIOR (and with its values):
+               OGLES2_SWAP_DESTROYED (0x3095), undefined: the next frame's
+               first GPU job does not read the old picture back, which a
+               program that does not clear its colour every frame saves;
+               OGLES2_SWAP_PRESERVED (0x3094), kept for the next frame
+               (a program that draws only part of the picture each
+               frame). Without the tag, ENV:OGLES2/SwapPreserve (1 or 0),
+               else destroyed, but preserved with OGLES2_CCT_BITMAP (the
+               program may draw into its bitmap between frames). Depth
+               and stencil are always undefined after a swap. Another
+               value fails with OGLES2_CCE_BAD_TAGS.
            OGLES2_CCT_GET_WIDTH, OGLES2_CCT_GET_HEIGHT (ULONG *): receive
                the surface size.
            OGLES2_CCT_PISTORM_GET_WINDOW (struct Window **): receives the
@@ -434,6 +450,14 @@ ogles2.library/aglSwapBuffers                     ogles2.library/aglSwapBuffers
        with the next frame while the GPU renders this one. With
        OGLES2_CCT_VSYNC, waits for the vertical blank first.
 
+       Afterwards the default framebuffer's depth and stencil are
+       undefined, and its colour too unless the context preserves it
+       (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR, ENV:OGLES2/SwapPreserve; by
+       default only a context with OGLES2_CCT_BITMAP does): a program
+       that does not clear its colour must then draw every pixel of
+       each frame. glFlush(), glFinish() and glReadPixels() within a
+       frame keep what it drew.
+
    SEE ALSO
        aglSetParams2()
 
@@ -460,6 +484,9 @@ ogles2.library/aglSetParams2                       ogles2.library/aglSetParams2
                The default framebuffer takes the window's inner size; the
                viewport and scissor stay as the program set them.
            OGLES2_CCT_VSYNC (BOOL): wait for the vertical blank or not.
+           OGLES2_CCT_PISTORM_SWAP_BEHAVIOR (ULONG): OGLES2_SWAP_PRESERVED
+               or OGLES2_SWAP_DESTROYED, see aglCreateContext2(); from the
+               next aglSwapBuffers() on. Another value is ignored.
            OGLES2_CCT_GET_WIDTH, OGLES2_CCT_GET_HEIGHT (ULONG *): receive
                the surface size.
            OGLES2_CCT_PISTORM_GET_WINDOW (struct Window **): see

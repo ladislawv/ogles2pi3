@@ -1317,7 +1317,10 @@ the newest last. **Next, in order:**
 **Branch `ogles2pi3-beta` (`ogles2pi3-beta2` until its rename on 2026-11-20; 2026-11-19, the developer's request; done on the Pi 4 card, released as
 1.4-beta3 on 2026-11-20):** ogles3's 16-bit texture upload fixes, both backends, and its vsync fix (the
 swap on the HVS's frame counter) for the Pi 4 card (the Pi 3 card's postponed): the last entries below,
-"Plan: ogles3's 16-bit upload fixes", "Plan: ogles3's vsync fix" and "Release 1.4-beta3". **Owed:** the
+"Plan: ogles3's 16-bit upload fixes", "Plan: ogles3's vsync fix" and "Release 1.4-beta3". Since then
+(2026-12-02, not released): ogles3's colour undefined after `aglSwapBuffers` (`OGLES2_CCT_PISTORM_SWAP_BEHAVIOR`,
+destroyed by default but for an application's bitmap; Quake III at 1920x1080 9 % faster on the Pi 4 card),
+the last entry below; its Pi 3 card runs owed. **Owed:** the
 Pi 3 card (postponed by the developer: the upload package, dEQP-GLES2's `texture` and `fbo`, the
 regression packages, m6-9 with the wait as before), `vsync-3` (the developer watching), Quake III with
 `r_swapInterval 1`, the Pi 3 card's vsync (step 3, postponed).
@@ -2338,3 +2341,88 @@ were written on, read that section's "Another machine" first.
    to an entry, "7. Upgrading": both files together, every beta is 1.4 so install over an earlier
    one, 1.4-beta1a). The pre-release's files are the archives of 2026-11-20 until replaced.
    **Owed:** the archives on the Pi 3 card, with the rest of the Pi 3 card's list (postponed).
+
+   **The colour undefined after aglSwapBuffers (2026-12-02, the developer's task: ogles3's `6c2206a` ported;
+   built and run on the Pi 4 card, the Pi 3 card owed).** A program that does not clear its colour each frame
+   (Quake III never does) made every frame's first job load the whole picture into the tiles. Now a context
+   has EGL's `EGL_SWAP_BEHAVIOR`: destroyed, `aglSwapBuffers` marks the default framebuffer's colour
+   discarded and the frame's first job does not load it; preserved, as before. DEVELOPMENT_PLAN §7.2 has the
+   design. Built: (1) first the part ogles3 had before `6c2206a`: `glDiscardFramebufferEXT(GL_COLOR_EXT)`
+   with no job of the default framebuffer open (`fbo.c`, `ctx->default_discarded`), taken into `job_noload`
+   at the job's start and cleared there (`job.c`; the default framebuffer's was always 0, and a colour
+   discard was ignored); (2) both backends honour it: V3D's `LoadTileBufferGeneral` of the colour
+   (`job_v3d.c`), VC4's `VC4_COLOR` load and, for a bitmap the GPU cannot store into (not on 16 bytes, or out
+   of its reach), the CPU's `CopyMem` of the bitmap into the shadow (`job_vc4.c`; the copy back after the
+   render is still the whole frame: every tile is stored whether or not anything was loaded); (3) the swap
+   behaviour: `OGLES2_CCT_PISTORM_SWAP_BEHAVIOR` (`OGLES2_CCT_PISTORM_MIN + 7`; `OGLES2_SWAP_PRESERVED`
+   0x3094, `OGLES2_SWAP_DESTROYED` 0x3095, EGL's and ogles3's; `+ 6`, ogles3's ES version tag, left unused
+   and named so in the header; nothing here used `+ 6` or `+ 7`; another value is `OGLES2_CCE_BAD_TAGS`;
+   `aglSetParams2` from the next swap on), else `ENV:OGLES2/SwapPreserve` 1 or 0 (read as `OGLES2/MSAA` is),
+   else destroyed, but preserved for `OGLES2_CCT_BITMAP`; the log names the choice at the create. (4) The
+   defaults checked in `display.c`: the library's own displays are written by the GPU alone (a screen of its
+   own; a window that is all of its screen; the window copy's bitmap, only read by the ClipBlit,
+   `glReadPixels` and `glCopyTex*`), and `aglSetBitmap` and `aglSetParams2`'s window keep a context's kind
+   of display (each refuses another kind). **No CPU write into the default framebuffer's bitmap was found**
+   (ogles3's was `glBlitFramebuffer`, which an ES 2.0 library lacks), so nothing cancels the discard. Probe
+   C's lines show it: V3D's "job: frame N, clear ...; colour cleared / discarded, not loaded / loaded"
+   (every job, as before: `m1-4` reads the line), VC4's target line "job: frame N: clear .. load ..
+   store ..; colour discarded, not loaded" (every job with probe C; the first two of a context without).
+   (5) `<libraries/ogles2.h>`, `ogles2.doc` (ENVIRONMENT, aglCreateContext2, aglSwapBuffers, aglSetParams2).
+   (6) Tests: `m1_clear`'s depth-only frame now asks for preserved with the tag (it asserted the old
+   behaviour), a new preserved check (a frame clearing one scissored 16x16 corner, drawn as a rectangle:
+   the rest of the last picture kept), each kind then back to its default, and the tag with the value 1
+   refused with `OGLES2_CCE_BAD_TAGS`; `m6-5`'s Run-M1: `PRESERVE=` (`ENV:OGLES2/SwapPreserve`), `CLEAR=`
+   (`r_clear`), `q3config.cfg` deleted before each run, `Stuff:Quake3-GLES2` tried when `Q3DATA` has no
+   game (amigent passes no `:` in a script's arguments).
+   - **The Pi 4 card (2026-12-02, through amigent, `BRIDGE_PORT=6804`; this build in `LIBS:` for the runs,
+     the developer's permission; the installed 1.4-beta3 put back after, its CRC checked; the version string
+     still 1.4-beta3, the log's "the colour ... by aglSwapBuffers" lines tell the builds apart):** `m1-1`
+     67/0 (59 before, the new checks; its log names destroyed for the own window, the application window
+     and fullscreen, preserved for the bitmap), `m7-8` 41/0 (`m1_clear`'s screen window too), `m7-6` 36/0,
+     `m8-1` 12/0 (a screen of its own), `m1-4` 16/0 (probe C), `m5-1` 261/0, `m2-5`'s 14 pictures (the
+     corpus, each in its own window, destroyed) byte for byte those of `ogles2-m2-5-20261014-175819`;
+     `m6-1` (gears through gl4es), `m6-3` and `m6-4` (SDL2, SDL3: window and full screen), `m6-9` (flips and
+     vsync on a screen) ran through, no frame dropped, every context freed (their earlier runs here are the
+     Pi 3 card's: no speed comparison). Results `ogles2-m1-1-20261202-182233`, `m7-8-...-182409`,
+     `m7-6-...-182537`, `m2-5-...-182624`, `m6-9-...-182711`, `m8-1-...-182814`, `m6-1-...-182842`,
+     `m6-3-...-182953`, `m6-4-...-183123`, `m1-4-...-185436`, `m5-1-...-185456`.
+   - **Quake III (`m6-5`, renderergl2, timedemo `four`, 400 frames, `SPEEDS=1 PROBE=P`, alternating
+     destroyed and preserved, `PRESERVE=0`/`1`; com_speeds averaged over the 199 demo frames after the
+     first three, as ogles3's `q3cmp.sh`):** **1920x1080: destroyed 15.22 and 15.23 ms a frame (65.7 fps
+     both), preserved 16.62 and 16.52 ms (60.2, 60.5 fps): 1.35 ms a frame, 9 % more frames, all of it the
+     back end (12.27 against 13.48-13.62 ms)**, ogles3's figure (15.3 against 16.6). **640x480: destroyed
+     8.18 and 8.18 ms (122.3 fps), preserved 8.20 and 8.22 (122.0, 121.6): no difference beyond the noise**
+     (a 1.2 MB picture; the frame is the CPU's). Results `ogles2-m6-5-20261202-183459`, `-183839`
+     (640 destroyed), `-183649`, `-184028` (640 preserved), `-184217`, `-184635` (1080 destroyed),
+     `-184425`, `-184841` (1080 preserved). Probe C, 520 frames with `ENV:OGLES2/LogSync 1` set for those
+     two runs only (every line kept; slower, 10.4 ms a frame, not a measurement): destroyed 294 jobs
+     "discarded, not loaded", 2 cleared, 2 loaded (each context's first frame, before any swap); preserved
+     296 "loaded" (`-185050`, `-185241`).
+   - **Screenshots at frame 400 (`shot0000.tga`, kept out of git; compared by pixel and by 64x64 tile):**
+     destroyed against preserved 679 and 412 pixels at 640x480, 480 and 552 at 1920x1080; the same setting
+     twice 115 and 666 at 640x480, 369 and 480 at 1920x1080: the same noise, all of it in four or five tiles
+     of the top 64-pixel row (on-screen text that changes with timing), **no tile differing whole**, as an
+     unloaded tile would. One more pixel, at 1920x1080 only, differs between destroyed and preserved in both
+     pairs and in neither same-setting pair: (1113, 402) from the top, (59,0,0) destroyed against (71,2,2)
+     preserved, its neighbours about (80,17,16): a pixel no triangle covers at that frame, the last frame's
+     value when preserved and the tile buffer's leftover when destroyed; EGL leaves it undefined; 1 of
+     2,073,600, not visible.
+   - **Who would see a difference (the tests and ports here, read; the runs above):** the test programs use
+     `OGLES2_CCT_BITMAP` (preserved) or clear every frame (`m1_clear`'s depth-only and corner checks now ask
+     for preserved); the corpus (`m2-5`) draws whole frames in its own window, identical pictures; SDL2 and
+     SDL3 (`ports/sdl*/src/video/amigaos3/SDL_os3opengles2.c`, a window: destroyed) document the back buffer
+     as invalid after a present (`SDL_render.h`), and their test programs clear (testgles2, testsprite2,
+     testdraw2) or draw a full-window background (testrendercopyex); glmark2 clears every frame; Quake III
+     (renderergl2 here on a screen of its own, renderer1 through gl4es) draws every pixel and never clears:
+     the gain; boing2026 discards only a framebuffer object's colour; gl4es passes the program's tags through
+     and maps drawing to the front buffer onto the back one (a program that draws incrementally across swaps
+     would see undefined pixels where it did not draw again: none among those run here;
+     `ENV:OGLES2/SwapPreserve 1` for one). dEQP-GLES2 (own window: destroyed): its GLES modules never set
+     `EGL_SWAP_BEHAVIOR` and run under each driver's default, destroyed on phones (ogles3's finding); not run
+     now (the developer's call). **Recommendation: destroyed as the default** (nothing here needs preserved
+     but an application's bitmap, which keeps it).
+   - **Owed:** the Pi 3 card: the packages above, `p5-1`, and Quake III destroyed against preserved at
+     640x480 and with 4x MSAA (VC4 loads every sample; with a bitmap the GPU cannot reach, the CPU's copy
+     into the shadow is skipped too), with probe C's VC4 target lines; dEQP-GLES2 (postponed by the
+     developer). A context's first frame still loads (no swap before it): its initial colour is undefined
+     in EGL too, so it could be discarded at the create; not done (nothing measured needs it).

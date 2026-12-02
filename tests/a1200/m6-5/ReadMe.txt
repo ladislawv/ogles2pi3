@@ -30,6 +30,8 @@ How to run by hand
      (a timedemo runs faster than real time: its sound is garbled)
    To play (with sound):      Execute Play-Quake
    With the game elsewhere:   Execute Run-M1 Q3DATA=<the directory with baseq3>
+     (without it, Stuff:Quake3-68k-beta10/Quake3-68k-beta10, else
+     Stuff:Quake3-GLES2; Run-M1's top lists the other options)
 2. Fill in results/notes.txt.
 3. Send me the whole results directory.
 

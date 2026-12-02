@@ -333,6 +333,12 @@ BOOL ogles2_vc4_job_build(struct OGLES2Context *ctx, const struct OGLES2Target *
     if (!tg) {
         ULONG bprow = ctx->display.bprow, fw = bprow / 4;
         UWORD tiles = (UWORD)((fw + (t->msaa ? 31 : 63)) / (t->msaa ? 32 : 64));
+        /* The picture is loaded unless cleared, or discarded before the job
+         * began (job.c: the program's discard, or the swap's for a context
+         * that does not preserve its colour): then neither the load (every
+         * sample of it with 4x MSAA) nor, for the shadow below, the CPU's
+         * copy of the bitmap into it. */
+        BOOL load_color = !ctx->job_clear_color && !(ctx->job_noload & OGLES2_DISCARD_COLOR);
         if (bprow & 15) {
             c->why_bad = "the display's rows are not a multiple of 16 bytes (VC4 stores rows of 4 pixels)";
             return FALSE;
@@ -352,7 +358,8 @@ BOOL ogles2_vc4_job_build(struct OGLES2Context *ctx, const struct OGLES2Target *
              * vc4_draw rasteroff), and cannot reach other memory: the
              * context's buffer, the bitmap's layout, copied after the
              * render (wait_render), the bitmap's picture copied in first
-             * when the frame keeps it. */
+             * when the frame loads it. Every tile is stored, so the copy
+             * back is the whole frame whether or not anything was loaded. */
             ULONG len = bprow * (ULONG)ctx->height;
             if (c->shadow.size < len) {
                 if (c->shadow.size)
@@ -364,7 +371,7 @@ BOOL ogles2_vc4_job_build(struct OGLES2Context *ctx, const struct OGLES2Target *
                     return FALSE;
                 }
             }
-            if (!ctx->job_clear_color)
+            if (load_color)
                 CopyMem((APTR)ctx->display.base, c->shadow.cpu, len);
             t->color.bus = c->shadow.bus;
             c->copy_to[c->build] = ctx->display.base;
@@ -375,7 +382,7 @@ BOOL ogles2_vc4_job_build(struct OGLES2Context *ctx, const struct OGLES2Target *
         t->store = VC4_COLOR;
         if (ctx->job_clear_color)
             t->clear |= VC4_COLOR;
-        else
+        else if (load_color)
             t->load |= VC4_COLOR;
         has_zs = (ctx->depth_bits || ctx->stencil_bits) && c->zs.size && c->zs_w == fw;
         t->zs.bus = 0;
@@ -400,10 +407,13 @@ BOOL ogles2_vc4_job_build(struct OGLES2Context *ctx, const struct OGLES2Target *
             c->why_bad = "out of GPU memory for its lists";
             return FALSE;
         }
-    if (ctx->frames < 2) { /* P5: each context's first jobs' targets, logged at job_end (the bitmap is locked now) */
+    /* P5: each context's first jobs' targets, and with probe C (as the Pi 4's
+     * clear line) every job's, logged at job_end (the bitmap is locked now) */
+    if (ctx->frames < 2 || (ctx->probe & OGLES2_PROBE_LOG_CLEAR)) {
         c->told_target = 1;
         c->t_clear = t->clear, c->t_load = t->load, c->t_store = t->store;
         c->t_clear_z = t->clear_z, c->t_clear_s = t->clear_s;
+        c->t_noload = !tg && !ctx->job_clear_color && (ctx->job_noload & OGLES2_DISCARD_COLOR);
     }
     c->why_bad = 0;
     return TRUE;
@@ -504,8 +514,9 @@ void ogles2_vc4_job_end(struct OGLES2Context *ctx, BOOL submitted)
         ogles2_log("job: %s", (ULONG)c->why_bad);
     if (c->told_target) {
         c->told_target = 0;
-        ogles2_log("job: clear %lx load %lx store %lx, depth 0x%06lx stencil %ld%s", (ULONG)c->t_clear,
-                   (ULONG)c->t_load, (ULONG)c->t_store, c->t_clear_z, (ULONG)c->t_clear_s,
+        ogles2_log("job: frame %lu: clear %lx load %lx store %lx, depth 0x%06lx stencil %ld%s%s", ctx->frames,
+                   (ULONG)c->t_clear, (ULONG)c->t_load, (ULONG)c->t_store, c->t_clear_z, (ULONG)c->t_clear_s,
+                   (ULONG)(c->t_noload ? "; colour discarded, not loaded" : ""),
                    (ULONG)(submitted ? "" : " (not submitted)"));
     }
     c->why_bad = 0;

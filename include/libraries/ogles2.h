@@ -66,6 +66,24 @@ extern "C" {
  * the environment variable OGLES2/MSAA (4 or 0) decides, so a program can
  * be given it from the Shell. Framebuffer objects are not multisampled. */
 #define OGLES2_CCT_PISTORM_MSAA             (OGLES2_CCT_PISTORM_MIN + 5)
+/* (OGLES2_CCT_PISTORM_MIN + 6 is ogles3.library's ES_VERSION: not used here.) */
+/* ULONG (aglCreateContext2, aglSetParams2): what aglSwapBuffers leaves in
+ * the default framebuffer's colour, as EGL_SWAP_BEHAVIOR does for
+ * eglSwapBuffers (EGL's values, so a port can pass its EGL constants; the
+ * same tag and values as ogles3.library's): OGLES2_SWAP_DESTROYED, the
+ * colour undefined (the next frame's first GPU job does not read the old
+ * picture back into the GPU: a program that does not clear each frame saves
+ * that read, 1.2 MB a frame at 640x480), or OGLES2_SWAP_PRESERVED, the
+ * picture kept for the next frame (a program that draws only part of the
+ * screen each frame over the last one). Without the tag, the environment
+ * variable OGLES2/SwapPreserve (1 or 0) decides, else destroyed, but
+ * preserved with OGLES2_CCT_BITMAP (the program may draw into its bitmap
+ * between frames). Depth and stencil are always undefined after a swap.
+ * Libraries up to 1.4-beta3 ignore the tag (and preserve). Any other
+ * value fails aglCreateContext2 with OGLES2_CCE_BAD_TAGS. */
+#define OGLES2_CCT_PISTORM_SWAP_BEHAVIOR    (OGLES2_CCT_PISTORM_MIN + 7)
+#define OGLES2_SWAP_PRESERVED               0x3094 /* EGL_BUFFER_PRESERVED */
+#define OGLES2_SWAP_DESTROYED               0x3095 /* EGL_BUFFER_DESTROYED */
 
 /* Error codes written to aglCreateContext2's *errcode. */
 #define OGLES2_CCE_OK              0

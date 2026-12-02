@@ -789,7 +789,12 @@ void ogles2_glFramebufferTexture2D(struct OGLES2Context *ctx, GLenum target, GLe
  * The images' contents become undefined: the open job of that framebuffer
  * does not store them, and its next job does not load them (Mesa: the
  * job's store and load masks). The default framebuffer: depth and stencil
- * are then not kept across a mid-frame flush; its colour is always kept. */
+ * are then not kept across a mid-frame flush; its colour, discarded with no
+ * job of it open (a program's frame start, after the swap), is not loaded
+ * by its next job (job.c): a frame that draws every pixel saves reading the
+ * whole picture into the tiles. aglSwapBuffers does the same unless the
+ * context preserves its colour (frame.c, swap_preserve). Discarded while
+ * its job is open, the colour is kept: that job's draws are the picture. */
 void ogles2_glDiscardFramebufferEXT(struct OGLES2Context *ctx, GLenum target, GLsizei numAttachments,
                                     const GLenum *attachments)
 {
@@ -820,6 +825,8 @@ void ogles2_glDiscardFramebufferEXT(struct OGLES2Context *ctx, GLenum target, GL
         }
     }
     if (!ctx->draw_fb) {
+        if ((bits & OGLES2_DISCARD_COLOR) && !(ctx->job_open && !ctx->job_fb))
+            ctx->default_discarded |= OGLES2_DISCARD_COLOR;
         if (bits & (OGLES2_DISCARD_DEPTH | OGLES2_DISCARD_STENCIL)) {
             if (ctx->job_open && !ctx->job_fb)
                 ctx->job_discard |= OGLES2_DISCARD_DEPTH | OGLES2_DISCARD_STENCIL;

@@ -1,0 +1,18 @@
+a new target texture every frame, 120 frames: 5960 us a frame (167.7 fps)
+  create texture (glTexImage2D NULL)        1518 us
+  bind framebuffer, attach, status           100 us
+  draw background into it                    119 us
+  draw sprite into it                         15 us
+  bind framebuffer 0                           2 us
+  draw it onto the window                   2062 us
+  glDeleteTextures                           387 us
+  aglSwapBuffers                            1752 us
+one target texture, 120 frames: 2752 us a frame (363.2 fps)
+  create texture (glTexImage2D NULL)           0 us
+  bind framebuffer, attach, status            30 us
+  draw background into it                    119 us
+  draw sprite into it                         15 us
+  bind framebuffer 0                           2 us
+  draw it onto the window                    316 us
+  glDeleteTextures                             0 us
+  aglSwapBuffers                            2266 us

@@ -16,6 +16,10 @@
  *    every tile and neither loaded nor stored (plan 7.2: EGL leaves them
  *    undefined after a swap), except across a flush in the middle of a
  *    frame (glReadPixels, glFlush), which keeps them for the frame's next job.
+ *    Its colour is loaded unless the job clears it or it was discarded
+ *    before the job began: by the program (fbo.c), or by aglSwapBuffers for
+ *    a context that does not preserve it (EGL_BUFFER_DESTROYED, the default
+ *    but for an application's bitmap: frame.c, context.c).
  *  - A flush may return once the render is submitted (M6): a framebuffer
  *    object's job, and one on a screen of our own or on the screen a window
  *    is all of. ogles2_job_finish waits for it, at the next flush or before
@@ -91,7 +95,15 @@ void ogles2_job_begin(struct OGLES2Context *ctx)
     ctx->job_msaa = !ctx->draw_fb && ctx->msaa;
     ctx->t_job_begin = ogles2_clock_us();
     ctx->job_discard = 0;
-    ctx->job_noload = ctx->draw_fb ? ogles2_fbo_take_discarded(ctx->draw_fb) : 0;
+    if (ctx->draw_fb) {
+        ctx->job_noload = ogles2_fbo_take_discarded(ctx->draw_fb);
+    } else {
+        /* Its colour discarded since its last job: by the program (fbo.c) or
+         * by aglSwapBuffers for a context that does not preserve it
+         * (frame.c). Depth and stencil go through zs_saved instead. */
+        ctx->job_noload = ctx->default_discarded;
+        ctx->default_discarded = 0;
+    }
     ogles2_backend->job_begin(ctx, ctx->draw_fb && !bad ? &tg : 0, bad);
     ogles2_job_gen++;
     ctx->job_open = TRUE;
