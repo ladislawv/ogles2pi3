@@ -1318,9 +1318,9 @@ the newest last. **Next, in order:**
 1.4-beta3 on 2026-11-20):** ogles3's 16-bit texture upload fixes, both backends, and its vsync fix (the
 swap on the HVS's frame counter) for the Pi 4 card (the Pi 3 card's postponed): the last entries below,
 "Plan: ogles3's 16-bit upload fixes", "Plan: ogles3's vsync fix" and "Release 1.4-beta3". Since then
-(2026-12-02, not released): ogles3's colour undefined after `aglSwapBuffers` (`OGLES2_CCT_PISTORM_SWAP_BEHAVIOR`,
-destroyed by default but for an application's bitmap; Quake III at 1920x1080 9 % faster on the Pi 4 card),
-the last entry below; its Pi 3 card runs owed. **Owed:** the
+(2026-12-02, released as 1.4-beta4's archives the same day): ogles3's colour undefined after `aglSwapBuffers`
+(`OGLES2_CCT_PISTORM_SWAP_BEHAVIOR`, destroyed by default but for an application's bitmap; Quake III at
+1920x1080 9 % faster on the Pi 4 card), the last two entries below; its Pi 3 card runs owed. **Owed:** the
 Pi 3 card (postponed by the developer: the upload package, dEQP-GLES2's `texture` and `fbo`, the
 regression packages, m6-9 with the wait as before), `vsync-3` (the developer watching), Quake III with
 `r_swapInterval 1`, the Pi 3 card's vsync (step 3, postponed).
@@ -2426,3 +2426,17 @@ were written on, read that section's "Another machine" first.
      into the shadow is skipped too), with probe C's VC4 target lines; dEQP-GLES2 (postponed by the
      developer). A context's first frame still loads (no swap before it): its initial colour is undefined
      in EGL too, so it could be discarded at the create; not done (nothing measured needs it).
+
+   **Release 1.4-beta4 (2026-12-02, the developer's request; destroyed shipped as the default, the
+   developer's decision):** this branch at `ac540c2` (the colour undefined after `aglSwapBuffers`, above):
+   library 1.4 (`OGLES2_RELEASE` "1.4-beta4", 02.12.2026), the compiler of `c5acf2a`'s sources (unchanged
+   since beta 2; `build_release.sh`'s stamp check passed with the build machine's compilers). README.md,
+   release/ReadMe ("1. New in beta 4": the swap, `SetEnv OGLES2/SwapPreserve 1` for a program that draws
+   only part of the screen over its last frame; betas 2 and 3 now share section 2, so the later sections
+   keep their numbers), Install-ogles2 and GettingStarted (the picture after the swap, with the tag) name
+   it. `release/build_release.sh dist sdl`: the six archives and `SHA256SUMS` in `release/dist/` (beta 3's
+   are on the `v1.4-beta3` pre-release); the user archive's library is the build's
+   (`$VER: ogles2.library 1.4 (02.12.2026) 1.4-beta4`), its compiler stamped `20261114-165830 c5acf2a2c969`.
+   **Owed:** the archives on the cards (`beta_run.sh`, the beta's library in `LIBS:`: an installed 1.4
+   wins over a package's), the tag and the GitHub pre-release (on request), and the Pi 3 card's list
+   above.

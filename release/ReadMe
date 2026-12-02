@@ -1,4 +1,4 @@
-ogles2.library 1.4 beta 3 (release 1.4-beta3) for AmigaOS 3.x on PiStorm
+ogles2.library 1.4 beta 4 (release 1.4-beta4) for AmigaOS 3.x on PiStorm
 =========================================================================
 
 By Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
@@ -20,8 +20,8 @@ pictures as release 1.3.3. Please report what you find, with the log
 
 Contents
 --------
-   1. New in beta 3
-   2. New in beta 2
+   1. New in beta 4
+   2. New in betas 2 and 3
    3. Requirements
    4. The Raspberry Pi 3
    5. What is in this archive
@@ -37,8 +37,28 @@ Contents
   15. Credits
 
 
-1. New in beta 3
+1. New in beta 4
 ----------------
+- After aglSwapBuffers the picture in a window or on a screen is no
+  longer read back into the GPU at the start of the next frame (EGL's
+  "buffer destroyed", as on phones). A program that draws every pixel
+  of each frame without clearing, as Quake III does, saves that read:
+  on a Pi 4, Quake III at 1920 x 1080 runs 65.7 instead of 60.3 fps (at
+  640 x 480 as before). A program drawn into its own bitmap keeps its
+  picture as before. If a program that draws only part of the screen
+  over its last frame now shows garbage around what it draws:
+      SetEnv OGLES2/SwapPreserve 1
+  before starting it (its author can ask for the picture to be kept
+  with the tag OGLES2_CCT_PISTORM_SWAP_BEHAVIOR; see ogles2.doc).
+
+Beta 4's change was tested on the Pi 4 (the regression tests, the
+test programs' pictures, SDL2 and SDL3, Quake III); it has not run
+on a Pi 3 yet.
+
+
+2. New in betas 2 and 3
+-----------------------
+Beta 3:
 - 16-bit textures (RGB565, RGB5_A1, RGBA4) upload as fast per byte as
   RGBA8, where they took four times as long. On a Pi 4, 64 textures of
   256 x 256 take 36 ms instead of 199 with glTexSubImage2D (RGBA8:
@@ -57,9 +77,7 @@ Beta 3's changes were tested on the Pi 4 (dEQP-GLES2's texture and fbo
 groups, the regression tests, Quake III: as fast as beta 2); they have
 not run on a Pi 3 yet.
 
-
-2. New in beta 2
-----------------
+Beta 2:
 - On a Pi 3 or Zero 2 W, programs whose shaders are compiled on the
   Amiga work again. Beta 1 shipped a shader compiler older than its
   library: it refused every such program ("the program binary could not
@@ -122,7 +140,7 @@ binaries are not: a .v3dp file is the Pi 4's, a .vc4p file (with its
   Examples/            four programs with their compiled shaders (see 10)
   SDK/                 headers, import libraries, documentation and the
                        examples' sources, for programmers (only in
-                       ogles2-1.4-beta3-sdk.lha; see 12)
+                       ogles2-1.4-beta4-sdk.lha; see 12)
   LICENSE, licences/   licences and notices
 
 
@@ -156,7 +174,7 @@ both. Remove old copies a program may carry in its own libs/ drawer.
 
 Every 1.4 beta's library has the same version, 1.4, so an installed
 earlier beta is used instead of a program's own copy of this one (see
-8): install beta 3 over it.
+8): install beta 4 over it.
 
 1.4-beta1a is beta 1 with the fixed compiler of beta 2, for those who
 stay on beta 1.
@@ -275,12 +293,12 @@ it off.
 -------------------
 The SDK comes in two forms:
 
-  ogles2-1.4-beta3-sdk.lha  this archive with SDK/ added
-  ogles2-1.4-beta3-sdk.zip  the SDK alone, for building on a PC with a
+  ogles2-1.4-beta4-sdk.lha  this archive with SDK/ added
+  ogles2-1.4-beta4-sdk.zip  the SDK alone, for building on a PC with a
                             cross compiler
 
 SDL2 and SDL3 with an ogles2 backend are a separate archive,
-ogles2-1.4-beta3-sdl.lha or .zip, which unpacks over the SDK (its
+ogles2-1.4-beta4-sdl.lha or .zip, which unpacks over the SDK (its
 ReadMe-SDL). The SDK holds:
 
   SDK/include   <proto/ogles2.h> (GLES2 and agl*), <libraries/ogles2.h>

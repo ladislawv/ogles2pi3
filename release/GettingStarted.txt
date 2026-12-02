@@ -1,4 +1,4 @@
-Getting started with ogles2.library 1.4 beta 3 (release 1.4-beta3)
+Getting started with ogles2.library 1.4 beta 4 (release 1.4-beta4)
 ===================================================================
 
 How to write, build, debug and ship an AmigaOS 3.x program that draws with
@@ -37,7 +37,7 @@ To build: one of
   - vbcc with the AmigaOS 3 target and the NDK headers.
 and this SDK: include/ and lib/.
 
-On Windows: unpack ogles2-1.4-beta3-sdk.zip anywhere (no spaces in the path is
+On Windows: unpack ogles2-1.4-beta4-sdk.zip anywhere (no spaces in the path is
 safest for make). Build with amiga-gcc in WSL (or a Windows build of it) or
 with vbcc for Windows. In VS Code, give the C/C++ extension the headers
 for IntelliSense, in .vscode/c_cpp_properties.json:
@@ -166,6 +166,14 @@ Where a context draws is chosen when it is created:
 Other useful tags: OGLES2_CCT_VSYNC (TRUE: no tearing, at most the display's
 rate), OGLES2_CCT_PISTORM_MSAA 4 (4x antialiasing of the window or screen;
 framebuffer objects are not multisampled), OGLES2_CCT_STENCIL 8.
+
+After aglSwapBuffers the picture is undefined, as EGL's default on phones:
+the next frame's GPU work does not read the old picture back, which saves
+time for a program that draws every pixel without clearing. Clear each
+frame, or draw all of it. A program that draws only part of the screen
+over the last frame asks for the picture to be kept with
+OGLES2_CCT_PISTORM_SWAP_BEHAVIOR OGLES2_SWAP_PRESERVED (a context on your
+own bitmap, OGLES2_CCT_BITMAP, keeps it unless asked otherwise).
 
 Rendering from a second task: <proto/ogles2.h> calls use the program's one
 current context. A second task calls through OGLES2Dispatch with its own
