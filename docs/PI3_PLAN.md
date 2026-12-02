@@ -2438,6 +2438,15 @@ were written on, read that section's "Another machine" first.
    are on the `v1.4-beta3` pre-release); the user archive's library is the build's
    (`$VER: ogles2.library 1.4 (02.12.2026) 1.4-beta4`), its compiler stamped `20261114-165830 c5acf2a2c969`.
    Tag `v1.4-beta4` (98a7fc4) and a GitHub pre-release on `ladislawv/ogles2pi3` with the six archives and
-   `SHA256SUMS` (2026-12-02, the developer's request; README.md links it). **Owed:** the archives on the
-   cards (`beta_run.sh`, the beta's library in `LIBS:`: an installed 1.4 wins over a package's), and the
-   Pi 3 card's list above.
+   `SHA256SUMS` (2026-12-02, the developer's request; README.md links it). **The archives on the Pi 4 card
+   (2026-12-02):** beta 4 installed on the station at the developer's request and kept there: the user
+   archive's `Libs/ogles2.library` and `Libs/v3dglslc` copied into `LIBS:` (CRCs checked against the
+   archive's), nothing else (`Install-ogles2 ALL` would have added `SYS:OGLES2Cache`, its assign in
+   `S:User-Startup` and `C:OGLES2Log`, none of which the station had). Then `beta_run.sh`'s steps (from
+   WSL: this machine's amigent-ctl) for both archives, `beta-20261202-221847` (user) and `-222058` (demos):
+   each 34 links from `shaders/`, none other, no closest variant, every context freed, the cache empty at
+   the end, each context "the colour destroyed by aglSwapBuffers (the default)"; boingocean 55.7 fps in a
+   window, 61.1 full screen; boing2026 56.6 (4x MSAA), 57.8 (no MSAA), 65.0 full screen, as beta 3's. Its
+   "FAIL" is the count's pattern `compiler` meeting triangle's line naming the installed compiler
+   (`compiler: CaffeineOS:Libs/v3dglslc, 19304900 bytes`), as in beta 3's run: nothing compiled.
+   **Owed:** the Pi 3 card's list above, the archives there included.
