@@ -79,6 +79,7 @@ const struct OGLES2Backend ogles2_backend_v3d = {
     ogles2_v3d_job_bin,
     ogles2_v3d_job_render,
     ogles2_v3d_wait_render,
+    ogles2_v3d_render_done,
     ogles2_v3d_job_retire,
     ogles2_v3d_job_end,
     ogles2_v3d_job_report_stop,

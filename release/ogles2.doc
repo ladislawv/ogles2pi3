@@ -121,6 +121,8 @@ ogles2.library/--background--                   ogles2.library/--background--
        glGetIntegerv answers the rest.
 
    ENVIRONMENT
+       OGLES2/Buffers  1, 2 or 3: screen buffers for contexts created
+                       without OGLES2_CCT_PISTORM_BUFFERS (see there).
        OGLES2/LogFile  the log's file (default T:ogles2.log). OGLES2Log
                        (C/) writes the buffered log while a program runs.
        OGLES2/LogSync  set (and not 0): every log line is written to the
@@ -371,6 +373,26 @@ ogles2.library/aglCreateContext2               ogles2.library/aglCreateContext2
                program may draw into its bitmap between frames). Depth
                and stencil are always undefined after a swap. Another
                value fails with OGLES2_CCE_BAD_TAGS.
+           OGLES2_CCT_PISTORM_BUFFERS (ULONG): screen buffers on a screen
+               of the library's own (OGLES2_CCT_MODEID), or for a window
+               that is all of its private screen (SDL2's full screen; the
+               program destroys the context before it closes the screen).
+               1 (the default): the GPU renders into the screen's bitmap,
+               as before. 2 or
+               3: it renders into a hidden buffer, which aglSwapBuffers()
+               shows with ChangeScreenBuffer() at the display's refresh:
+               the picture never tears, and the frame rate is at most the
+               refresh rate (OGLES2_CCT_VSYNC makes no difference). With
+               VideoCore.card 2.0 (its vertical blank interrupt; older
+               cards busy-wait each flip), 3 buffers run at the refresh
+               rate and 2 at half of it; each picture is shown about two
+               refreshes after its aglSwapBuffers(). Each buffer is a
+               screen-sized bitmap (8 MB at 1920x1080). Without the tag,
+               ENV:OGLES2/Buffers (1, 2 or 3). In any other window or an
+               application's bitmap, or when the buffers cannot be had,
+               one buffer (the log says why). Only at the create
+               (aglSetParams2() ignores it). Another value fails with
+               OGLES2_CCE_BAD_TAGS. Libraries up to 1.4-beta4 ignore it.
            OGLES2_CCT_GET_WIDTH, OGLES2_CCT_GET_HEIGHT (ULONG *): receive
                the surface size.
            OGLES2_CCT_PISTORM_GET_WINDOW (struct Window **): receives the
@@ -448,7 +470,12 @@ ogles2.library/aglSwapBuffers                     ogles2.library/aglSwapBuffers
        Ends the current context's frame: the GPU renders it, and it is
        shown in the window, on the screen or in the bitmap. The CPU goes on
        with the next frame while the GPU renders this one. With
-       OGLES2_CCT_VSYNC, waits for the vertical blank first.
+       OGLES2_CCT_VSYNC, waits for the vertical blank first. With screen
+       buffers (OGLES2_CCT_PISTORM_BUFFERS 2 or 3), the frame is shown with
+       ChangeScreenBuffer() at the refresh after its render, by a task of
+       the library's (on the Pi 3, and with a preserved colour, the render
+       is waited for here); a swap with nothing drawn since the last one
+       shows nothing new.
 
        Afterwards the default framebuffer's depth and stencil are
        undefined, and its colour too unless the context preserves it

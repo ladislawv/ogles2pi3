@@ -148,6 +148,10 @@ struct OGLES2Backend
     int (*job_bin)(struct OGLES2Context *ctx, const struct OGLES2Target *tg);
     UBYTE (*job_render)(struct OGLES2Context *ctx);
     int (*wait_render)(UBYTE frame);
+    /* Whether that render has finished, without waiting: display.c's flip
+     * task asks it, from another task (it only reads). 0: not to be asked
+     * (VC4's wait_render copies the frame into the display on the CPU). */
+    BOOL (*render_done)(UBYTE frame);
     void (*job_retire)(struct OGLES2Context *ctx);
     void (*job_end)(struct OGLES2Context *ctx, BOOL submitted);
     void (*job_report_stop)(struct OGLES2Context *ctx);

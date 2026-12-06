@@ -687,6 +687,12 @@ int ogles2_v3d_wait_render(UBYTE frame)
     return (int)v3d_wait_render_timeout(frame);
 }
 
+/* The render count past the frame's (as v3d_wait_render_timeout's test). */
+BOOL ogles2_v3d_render_done(UBYTE frame)
+{
+    return (v3d_u8)(v3d_get_render_frame_count() - frame - 1) < 128;
+}
+
 /* After a render that finished: the blocks the job no longer needs. */
 void ogles2_v3d_job_retire(struct OGLES2Context *ctx)
 {

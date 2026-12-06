@@ -1,0 +1,14 @@
+ogles2 M6: presentation on the RTG screen (watch the white bar)
+screen mode 0x50031300
+6 idle (Delay only), the baseline: the counter 1108003521 rounds in 4 s (all the CPU)
+3 ChangeScreenBuffer, safe message: 241 frames in 4 s, 60 fps, 0 flips refused; the counter 1068495481 rounds (left idle)
+  ChangeScreenBuffer itself: 16324 us on average, 18936 at most
+  between safe messages: 239 intervals, 14007-19271 us, mean 16672 us; most 17 ms; 0 longer than 1.5x that
+   ms:count 14:1 15:2 16:13 17:218 18:4 19:1
+7 three screen buffers, ChangeScreenBuffer: 241 frames in 4 s, 60 fps, 0 flips refused; the counter 1063166393 rounds (left idle)
+  ChangeScreenBuffer itself: 16159 us on average, 18175 at most; waiting for messages 149 us a frame
+  between safe messages: 238 intervals, 14698-18691 us, mean 16666 us; most 17 ms; 0 longer than 1.5x that
+   ms:count 15:4 16:8 17:222 18:3 19:1
+  between displayed messages: 238 intervals, 14699-18690 us, mean 16666 us; most 17 ms; 0 longer than 1.5x that
+   ms:count 15:4 16:8 17:222 18:3 19:1
+done

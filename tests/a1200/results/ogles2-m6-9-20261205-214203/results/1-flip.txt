@@ -1,0 +1,23 @@
+task priority 0 (was 0)
+ogles2 M6: presentation on the RTG screen (watch the white bar)
+screen mode 0x50031300
+2 single buffer, WaitTOF: 360 frames in 6 s, 60 fps; the counter 1611464529 rounds (left idle)
+  between WaitTOFs: 359 intervals, 16013-33810 us, mean 16713 us; most 17 ms; 1 longer than 1.5x that
+   ms:count 16:5 17:353 34:1
+6 idle (Delay only), the baseline: the counter 1677199777 rounds in 6 s (all the CPU)
+5 single buffer, WaitBOVP: 360 frames in 6 s, 60 fps; the counter 1613033185 rounds (left idle)
+  between WaitBOVPs: 359 intervals, 12057-37944 us, mean 16713 us; most 17 ms; 1 longer than 1.5x that
+   ms:count 12:1 16:7 17:350 38:1
+3 ChangeScreenBuffer, safe message: 181 frames in 6 s, 30 fps, 0 flips refused; the counter 1620569873 rounds (left idle)
+  ChangeScreenBuffer itself: 16354 us on average, 18255 at most
+  between safe messages: 179 intervals, 32633-34032 us, mean 33333 us; most 33 ms; 0 longer than 1.5x that
+   ms:count 33:173 34:6
+4 ChangeScreenBuffer, safe and displayed messages: 181 frames in 6 s, 30 fps, 0 flips refused; the counter 1617642417 rounds (left idle)
+  ChangeScreenBuffer itself: 16392 us on average, 19013 at most
+  between safe messages: 179 intervals, 32998-33669 us, mean 33333 us; most 33 ms; 0 longer than 1.5x that
+   ms:count 33:177 34:2
+  between displayed messages: 179 intervals, 32995-33670 us, mean 33333 us; most 33 ms; 0 longer than 1.5x that
+   ms:count 33:175 34:4
+8 pan, 2 parts: 361 frames in 6 s, 60 fps; ScrollVPort 16236 us on average, 17020 at most
+9 pan, 3 parts: 362 frames in 6 s, 60 fps; ScrollVPort 16180 us on average, 16971 at most
+done

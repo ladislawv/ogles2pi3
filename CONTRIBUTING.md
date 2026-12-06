@@ -234,7 +234,9 @@ and the work queue. Swapping the card means rebooting the Amiga. With the Pi 3 c
   package's script in one drawer mixed their results and once looped until a reboot; use
   `amigent-ctl abort`, or reboot (`amigent-ctl reboot`), and `runpkg` refuses while the
   package's `runpkg.lock` is there. A killed run can also leave its `libs/` added to `LIBS:`
-  (check `Assign LIBS: EXISTS`). amictld still starts at boot and is the fallback.
+  (check `Assign LIBS: EXISTS`). amictld still starts at boot and is the fallback. The system
+  disk (`CaffeineOS:`, PFS3) writes back later: a `reboot` right after copying a file there lost
+  the copy (2026-12-05, VideoCore.card); wait 30 seconds first and check the CRC after the reboot.
 
 ### Probes
 

@@ -41,6 +41,7 @@ BOOL ogles2_v3d_job_build(struct OGLES2Context *ctx, const struct OGLES2Target *
 int ogles2_v3d_job_bin(struct OGLES2Context *ctx, const struct OGLES2Target *tg);
 UBYTE ogles2_v3d_job_render(struct OGLES2Context *ctx);
 int ogles2_v3d_wait_render(UBYTE frame);
+BOOL ogles2_v3d_render_done(UBYTE frame);
 void ogles2_v3d_job_retire(struct OGLES2Context *ctx);
 void ogles2_v3d_job_end(struct OGLES2Context *ctx, BOOL submitted);
 BOOL ogles2_v3d_job_can_queue(struct OGLES2Context *ctx);

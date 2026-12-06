@@ -7,9 +7,16 @@
  *   6 vsync switched on (aglSetParams2): two screen buffers, ChangeScreenBuffer
  *   7 vsync switched off again: the single buffer back
  *   8 a new context with OGLES2_CCT_VSYNC TRUE from the start
- * Watch for a torn bar; the frame rates are printed.
- *   usage: m6_vsync
+ *   9 a context with three screen buffers (OGLES2_CCT_PISTORM_BUFFERS 3)
+ *  10 a context with two screen buffers
+ * Watch for a torn bar and for stutter; the frame rates are printed (the
+ * squares in rows of eight). Then checks of the screen buffers, with PASS
+ * and FAIL lines: a preserved colour kept through every buffer
+ * (glReadPixels), and OGLES2_CCT_PISTORM_BUFFERS 4 refused.
+ *   usage: m6_vsync [WAYS]   (WAYS: "5678", "9", "10" or "all", the default)
  */
+#include <string.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <exec/types.h>
 #include <devices/timer.h>
@@ -90,7 +97,7 @@ static void frame(int way, int x)
     glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(smooth);
     for (i = 0; i < way; i++)
-        rect(24 + i * 72, 16, 48, 48);
+        rect(24 + (i % 8) * 72, 16 + (i / 8) * 32, 48, 28);
     if (x >= 0)
         rect(x, TOP, BAR, H - TOP);
     aglSwapBuffers();
@@ -128,12 +135,15 @@ static ULONG find_mode(void)
     return (ULONG)INVALID_ID;
 }
 
-static void *open_ctx(ULONG mode, BOOL vsync)
+static void *open_ctx_tags(ULONG mode, BOOL vsync, ULONG buffers, ULONG swap)
 {
     ULONG err = 0;
-    void *ctx = aglCreateContextTags2(&err, OGLES2_CCT_MODEID, mode, OGLES2_CCT_VSYNC, (ULONG)vsync, TAG_DONE);
+    void *ctx = aglCreateContextTags2(&err, OGLES2_CCT_MODEID, mode, OGLES2_CCT_VSYNC, (ULONG)vsync,
+                                      OGLES2_CCT_PISTORM_BUFFERS, buffers, OGLES2_CCT_PISTORM_SWAP_BEHAVIOR, swap,
+                                      TAG_DONE);
     if (!ctx) {
-        printf("FAIL: fullscreen context (vsync %d): error %lu\n", (int)vsync, (unsigned long)err);
+        printf("FAIL: fullscreen context (vsync %d, %lu buffers): error %lu\n", (int)vsync,
+               (unsigned long)buffers, (unsigned long)err);
         return 0;
     }
     aglMakeCurrent(ctx);
@@ -144,10 +154,66 @@ static void *open_ctx(ULONG mode, BOOL vsync)
     return ctx;
 }
 
-int main(void)
+static void *open_ctx(ULONG mode, BOOL vsync)
+{
+    return open_ctx_tags(mode, vsync, 1, OGLES2_SWAP_DESTROYED);
+}
+
+static int fails;
+
+static void check(BOOL ok, const char *what)
+{
+    printf("%s: %s\n", ok ? "PASS" : "FAIL", what);
+    if (!ok)
+        fails++;
+}
+
+/* A preserved colour through three screen buffers: a red frame, then six
+ * frames each adding one white square without clearing (each goes into the
+ * next buffer, which the library fills with the shown picture first); the
+ * last picture read back must hold all six squares on red. */
+static void preserved_check(ULONG mode)
+{
+    void *ctx = open_ctx_tags(mode, FALSE, 3, OGLES2_SWAP_PRESERVED);
+    UBYTE px[4];
+    int k, bad = 0;
+    char msg[96];
+    if (!ctx) {
+        fails++;
+        return;
+    }
+    glClearColor(1, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    aglSwapBuffers();
+    glUseProgram(smooth);
+    for (k = 0; k < 6; k++) {
+        rect(40 + k * 90, 200, 40, 40);
+        aglSwapBuffers();
+    }
+    /* The buffer drawn into next holds the last picture (preserved). */
+    for (k = 0; k < 6; k++) {
+        glReadPixels(40 + k * 90 + 20, H - 220, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+        if (px[0] < 200 || px[1] < 200 || px[2] < 200)
+            bad++;
+    }
+    glReadPixels(10, H - 400, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    sprintf(msg, "3 buffers, preserved: six squares kept (%d missing), red around (%u,%u,%u)", bad,
+            (unsigned)px[0], (unsigned)px[1], (unsigned)px[2]);
+    check(!bad && px[0] > 200 && px[1] < 50 && px[2] < 50, msg);
+    glDeleteProgram(smooth);
+    aglDestroyContext(ctx);
+}
+
+static BOOL wanted(const char *ways, const char *w)
+{
+    return !ways || !strcmp(ways, "all") || strstr(ways, w) != 0;
+}
+
+int main(int argc, char **argv)
 {
     ULONG mode;
     void *ctx;
+    const char *ways = argc > 1 ? argv[1] : 0;
     printf("ogles2 M6: presentation with GL (watch the white bar)\n");
     GfxBase = (struct GfxBase *)OpenLibrary((STRPTR) "graphics.library", 39);
     CyberGfxBase = OpenLibrary((STRPTR) "cybergraphics.library", 41);
@@ -163,7 +229,7 @@ int main(void)
         return 20;
     }
     printf("screen mode 0x%08lx\n", (unsigned long)mode);
-    if ((ctx = open_ctx(mode, FALSE)) != 0) {
+    if (wanted(ways, "5") && (ctx = open_ctx(mode, FALSE)) != 0) {
         way_run(5, "5 ogles2, vsync off");
         aglSetParamsTags2(OGLES2_CCT_VSYNC, TRUE, TAG_DONE);
         way_run(6, "6 ogles2, vsync switched on");
@@ -172,15 +238,35 @@ int main(void)
         glDeleteProgram(smooth);
         aglDestroyContext(ctx);
     }
-    if ((ctx = open_ctx(mode, TRUE)) != 0) {
+    if (wanted(ways, "8") && (ctx = open_ctx(mode, TRUE)) != 0) {
         way_run(8, "8 ogles2, a context with vsync from the start");
         glDeleteProgram(smooth);
         aglDestroyContext(ctx);
+    }
+    if (wanted(ways, "9") && (ctx = open_ctx_tags(mode, FALSE, 3, OGLES2_SWAP_DESTROYED)) != 0) {
+        way_run(9, "9 ogles2, three screen buffers");
+        glDeleteProgram(smooth);
+        aglDestroyContext(ctx);
+    }
+    if (wanted(ways, "10") && (ctx = open_ctx_tags(mode, FALSE, 2, OGLES2_SWAP_DESTROYED)) != 0) {
+        way_run(10, "10 ogles2, two screen buffers");
+        glDeleteProgram(smooth);
+        aglDestroyContext(ctx);
+    }
+    if (wanted(ways, "9")) {
+        ULONG err = 0;
+        void *bad = aglCreateContextTags2(&err, OGLES2_CCT_MODEID, mode, OGLES2_CCT_PISTORM_BUFFERS, 4, TAG_DONE);
+        char msg[80];
+        sprintf(msg, "OGLES2_CCT_PISTORM_BUFFERS 4 refused with BAD_TAGS (error %lu)", (unsigned long)err);
+        check(!bad && err == OGLES2_CCE_BAD_TAGS, msg);
+        if (bad)
+            aglDestroyContext(bad);
+        preserved_check(mode);
     }
     CloseDevice(&treq.tr_node);
     OGLES2Close();
     CloseLibrary(CyberGfxBase);
     CloseLibrary((struct Library *)GfxBase);
     printf("done\n");
-    return 0;
+    return fails ? 5 : 0;
 }

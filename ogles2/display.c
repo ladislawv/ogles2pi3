@@ -2,7 +2,9 @@
  * The default framebuffer's surface (plan section 7.2), for ogles2's tags:
  *
  *   OGLES2_CCT_MODEID     fullscreen: our own screen in that mode, plus a
- *                         borderless backdrop window for input
+ *                         borderless backdrop window for input; with
+ *                         OGLES2_CCT_PISTORM_BUFFERS 2 or 3, screen buffers
+ *                         flipped by ChangeScreenBuffer (below)
  *   OGLES2_CCT_WINDOW     the application's window: we render into an
  *                         offscreen 32-bit bitmap and ClipBlit it on swap;
  *                         a window that is its private screen's whole size
@@ -26,6 +28,7 @@
  */
 #include <string.h>
 #include <exec/memory.h>
+#include <exec/execbase.h>
 #include <intuition/intuition.h>
 #include <intuition/screens.h>
 #include <graphics/gfx.h>
@@ -34,6 +37,8 @@
 #include <cybergraphx/cybergraphics.h>
 #include <utility/tagitem.h>
 #include <dos/var.h>
+#include <dos/dostags.h>
+#include <dos/dosextens.h>
 #include <devices/timer.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
@@ -645,6 +650,632 @@ void ogles2_display_set_vsync(struct OGLES2Display *d, BOOL on)
     d->vsync = on;
 }
 
+/* ---- screen buffers (OGLES2_CCT_PISTORM_BUFFERS; plan 7.2, "Page flipping
+ * revisited") ----
+ * On a screen of our own, two or three bitmaps from AllocScreenBuffer: the
+ * GPU renders into a hidden one, which ChangeScreenBuffer shows once its
+ * render is done (RKRM's protocol), and the next frame goes into the next
+ * buffer once the flip that replaced it has sent its safe message.
+ * Measured with VideoCore.card 2.0 (m6_flip ways 3, 4, 7, m6_fliptime):
+ * ChangeScreenBuffer sleeps to the next blank, where the new picture
+ * starts, and its messages come a blank later, so two buffers give half
+ * the refresh rate and three the whole of it, without tearing; with the
+ * card patched (dev/videocore-card) they come at that first blank and two
+ * give the whole rate too. With older cards each call busy-waits a
+ * refresh (M6 run 9).
+ *
+ * The flip task: that sleep on the program's task, after a wait for the
+ * frame's render, halved Doom 3's frame rate (the CPU's frame, the GPU's
+ * and the flip's sleep one after another: about 40 ms). So the calls are
+ * made by a process of the display's own, a priority above the program's:
+ * aglSwapBuffers queues the buffer with the frame number of its render and
+ * returns; the task waits for that render (the backend's render_done) and
+ * flips. It asks seldom, asleep for most of what the last render took:
+ * asking each millisecond took 4-5 ms a frame from Doom 3 (2026-12-06).
+ * The program meanwhile builds the next frame, into the next buffer, which
+ * it waits for (ogles2_display_ready) until the flip that replaced it is
+ * safe, as before. The replies still come to the program's port; a flip
+ * refused 200 times (a millisecond apart) has its messages put there by
+ * the task, as if it had been shown. A backend without render_done (VC4,
+ * whose wait_render copies the frame in), and a preserved colour (the
+ * next frame copies the picture), have the render waited for in
+ * aglSwapBuffers, and only the flip on the task. Without a process to
+ * start it from (the program's task is not one) the flips stay on the
+ * program's task.
+ *
+ * The messages come to one port and are told apart by address; the port
+ * has no signal of its own: a wait borrows one of the waiting task's, so a
+ * context may be swapped or destroyed from another task than the one that
+ * made it. */
+
+#ifdef OGLES2_FLIP_TRACE
+/* j a job of the screen begins to be flushed, f its predecessor's render
+ * done, r/R the buffer waited for/had, k the render started, q the flip
+ * queued; on the flip task: t taken, d its render done, c/C
+ * ChangeScreenBuffer called/back (C's value: 100 more if replies wait). */
+#define TRACE_N 1000
+static struct {
+    ULONG t;
+    char what;
+    UBYTE v;
+} trace_ev[TRACE_N];
+static int trace_n;
+static ULONG trace_flips;
+void ogles2_flip_trace(char what, int v)
+{
+    Forbid();
+    if (what == 'q')
+        trace_flips++;
+    if (((trace_flips >= 600 && trace_n < TRACE_N / 2) || (trace_flips >= 3600 && trace_n < TRACE_N))) {
+        trace_ev[trace_n].t = ogles2_clock_us();
+        trace_ev[trace_n].what = what;
+        trace_ev[trace_n].v = (UBYTE)v;
+        trace_n++;
+    }
+    Permit();
+}
+#endif
+
+/* The replies so far: each one's buffer marked. */
+static void sb_collect(struct OGLES2Display *d)
+{
+    struct Message *m;
+    int k;
+    while ((m = GetMsg(d->sb_port)) != 0)
+        for (k = 0; k < d->nbuf; k++) {
+            if (m == &d->sb[k]->sb_DBufInfo->dbi_SafeMessage)
+                d->sb_pend_safe[k] = FALSE;
+            else if (m == &d->sb[k]->sb_DBufInfo->dbi_DispMessage)
+                d->sb_pend_disp[k] = FALSE;
+        }
+}
+
+/* Sleeps until a reply comes (one may have come already). */
+static void sb_wait_reply(struct OGLES2Display *d)
+{
+    struct MsgPort *p = d->sb_port;
+    BYTE sig = AllocSignal(-1);
+    if (sig < 0) {
+        Delay(1); /* no signal free: look again in a tick */
+        return;
+    }
+    Forbid();
+    p->mp_SigTask = FindTask(0);
+    p->mp_SigBit = (UBYTE)sig;
+    p->mp_Flags = PA_SIGNAL;
+    SetSignal(0, 1UL << sig);
+    if (p->mp_MsgList.lh_TailPred == (struct Node *)&p->mp_MsgList)
+        Wait(1UL << sig); /* Forbid is broken while waiting, and back after */
+    p->mp_Flags = PA_IGNORE;
+    p->mp_SigTask = 0;
+    Permit();
+    FreeSignal(sig);
+}
+
+static BOOL sb_any_pending(const struct OGLES2Display *d)
+{
+    int k;
+    for (k = 0; k < d->nbuf; k++)
+        if (d->sb_pend_safe[k] || d->sb_pend_disp[k])
+            return TRUE;
+    return FALSE;
+}
+
+static void sb_wait_all(struct OGLES2Display *d)
+{
+    sb_collect(d);
+    while (sb_any_pending(d)) {
+        sb_wait_reply(d);
+        sb_collect(d);
+    }
+}
+
+/* VideoCore.card's version string, for the log: the buffers flip without
+ * cost only with its vertical blank interrupt (2.0). */
+static void log_card(void)
+{
+    struct Library *l;
+    char id[48];
+    id[0] = 0;
+    Forbid();
+    l = (struct Library *)FindName(&SysBase->LibList, (STRPTR) "VideoCore.card");
+    if (l && l->lib_IdString) { /* (no C library here: copied by hand) */
+        const char *s = (const char *)l->lib_IdString;
+        int i;
+        for (i = 0; i < (int)sizeof(id) - 1 && s[i]; i++)
+            id[i] = s[i];
+        id[i] = 0;
+    }
+    Permit();
+    {
+        char *c;
+        for (c = id; *c; c++)
+            if (*c == '\r' || *c == '\n') {
+                *c = 0; /* the first line */
+                break;
+            }
+    }
+    ogles2_log("display: the card: %s (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)",
+               (ULONG)(l ? (id[0] ? id : "VideoCore.card, no version string") : "not VideoCore.card"));
+}
+
+/* The flip task's sleep: us microseconds on its timer request. */
+static void flip_sleep(struct timerequest *tr, ULONG us)
+{
+    tr->tr_node.io_Command = TR_ADDREQUEST;
+    tr->tr_time.tv_secs = 0;
+    tr->tr_time.tv_micro = us;
+    DoIO((struct IORequest *)tr);
+}
+
+/* ChangeScreenBuffer on the flip task. rtg.library keeps its lock while the
+ * call sleeps to the blank, and LockBitMap on the program's task waited for
+ * it: 5.6 ms a lock in Doom 3 (2026-12-05). So the next buffer's address is
+ * looked up just before the call, and ogles2_display_lock takes it while the
+ * call runs. Only once both buffers have been flipped: a new buffer starts
+ * in fast memory and its first flip moves it. */
+static BOOL flip_call(struct OGLES2Display *d, int b)
+{
+    int next = (b + 1) % d->nbuf;
+    UBYTE both = (UBYTE)((1 << b) | (1 << next));
+    ULONG t0, base = 0, bprow = 0;
+    BOOL ok;
+    if ((d->fl_flipped & both) == both) {
+        APTR lock = LockBitMapTags(d->sb[next]->sb_BitMap, LBMI_BYTESPERROW, (ULONG)&bprow, LBMI_BASEADDRESS,
+                                   (ULONG)&base, TAG_DONE);
+        if (lock)
+            UnLockBitMap(lock);
+        else
+            base = 0;
+    }
+    Forbid();
+    d->fl_next = (UBYTE)next;
+    d->fl_next_base = base;
+    d->fl_next_bprow = bprow;
+    d->fl_calling = base != 0;
+    Permit();
+    ogles2_flip_trace('c', b);
+    t0 = ogles2_clock_us();
+    ok = ChangeScreenBuffer(d->screen, d->sb[b]) != 0;
+    d->fl_calling = FALSE;
+    ogles2_flip_trace('C', b + (d->sb_port->mp_MsgList.lh_TailPred != (struct Node *)&d->sb_port->mp_MsgList ? 100 : 0));
+    d->fl_call_us += (double)(ULONG)(ogles2_clock_us() - t0);
+    d->fl_calls++;
+    if (ok) {
+        d->fl_flipped |= (UBYTE)(1 << b);
+        d->sb_shown = (UBYTE)b;
+    }
+    return ok;
+}
+
+/* One queued flip, on the flip task: the frame's render finished (2 s at
+ * most: a render that never ends is the program's to report), then shown. */
+static void flip_one(struct OGLES2Display *d, struct timerequest *tr, int b, UBYTE frame, BOOL wait, ULONG tq)
+{
+    int tries;
+    ogles2_flip_trace('t', b);
+    if (wait && !ogles2_backend->render_done(frame)) {
+        ULONG t0 = ogles2_clock_us();
+        while (!ogles2_backend->render_done(frame)) {
+            if ((ULONG)(ogles2_clock_us() - t0) > 2000000) {
+                d->fl_timeouts++;
+                break;
+            }
+            /* Each wake-up takes time from the program: first asleep for
+             * 7/8 of what the last render took, then an eighth at a time
+             * (1 to 4 ms). */
+            {
+                ULONG gone = ogles2_clock_us() - tq, want = d->fl_est - d->fl_est / 8, us = d->fl_est / 8;
+                us = us < 1000 ? 1000 : us > 4000 ? 4000 : us;
+                if (gone + us < want)
+                    us = want - gone;
+                flip_sleep(tr, us);
+                d->fl_polls++;
+            }
+        }
+        d->fl_est = ogles2_clock_us() - tq;
+        if (d->fl_est > 100000)
+            d->fl_est = 100000;
+        d->fl_render_waits++;
+        d->fl_render_us += (double)(ULONG)(ogles2_clock_us() - t0);
+    }
+    ogles2_flip_trace('d', b);
+    for (tries = 0; !flip_call(d, b); tries++) {
+        if (tries >= 200) {
+            /* Not shown: its messages back as if it had been, so that the
+             * program's waits for them end. */
+            d->sb_refused++;
+            PutMsg(d->sb_port, &d->sb[b]->sb_DBufInfo->dbi_SafeMessage);
+            PutMsg(d->sb_port, &d->sb[b]->sb_DBufInfo->dbi_DispMessage);
+            return;
+        }
+        flip_sleep(tr, 1000); /* an earlier flip still under way */
+    }
+}
+
+/* The flip task's process: its display in tc_UserData (set before
+ * CTRL_F); CTRL_E: flips queued; CTRL_C: end (once the queue is empty). */
+static void flip_task(void)
+{
+    struct Task *me = FindTask(0);
+    struct OGLES2Display *d;
+    struct MsgPort *port;
+    struct timerequest *tr = 0;
+    Wait(SIGBREAKF_CTRL_F);
+    d = (struct OGLES2Display *)me->tc_UserData;
+    port = CreateMsgPort();
+    if (port)
+        tr = (struct timerequest *)CreateIORequest(port, sizeof(*tr));
+    if (tr && OpenDevice((CONST_STRPTR)TIMERNAME, UNIT_MICROHZ, (struct IORequest *)tr, 0)) {
+        DeleteIORequest((struct IORequest *)tr);
+        tr = 0;
+    }
+    d->fl_ok = tr != 0;
+    Signal(d->fl_reply, 1UL << d->fl_reply_sig);
+    if (tr) {
+        for (;;) {
+            Wait(SIGBREAKF_CTRL_E | SIGBREAKF_CTRL_C);
+            for (;;) {
+                int b;
+                UBYTE frame;
+                BOOL wait;
+                ULONG tq;
+                Forbid();
+                if (!d->fl_count) {
+                    d->fl_busy = FALSE;
+                    Permit();
+                    break;
+                }
+                b = d->fl_buf[d->fl_head];
+                frame = d->fl_frame[d->fl_head];
+                wait = d->fl_wait[d->fl_head];
+                tq = d->fl_t[d->fl_head];
+                d->fl_head = (UBYTE)((d->fl_head + 1) & 3);
+                d->fl_count--;
+                d->fl_busy = TRUE;
+                Permit();
+                flip_one(d, tr, b, frame, wait, tq);
+            }
+            if (d->fl_quit)
+                break;
+        }
+        CloseDevice((struct IORequest *)tr);
+        DeleteIORequest((struct IORequest *)tr);
+    }
+    if (port)
+        DeleteMsgPort(port);
+    /* Forbidden till the process has ended (dos ends it on return): the
+     * display may go as soon as its owner wakes. */
+    Forbid();
+    Signal(d->fl_reply, 1UL << d->fl_reply_sig);
+}
+
+/* Started with the buffers, from a process only (CreateNewProc). */
+static void flip_task_start(struct OGLES2Display *d)
+{
+    struct Task *me = FindTask(0);
+    struct Process *p;
+    BYTE sig, pri;
+    if (me->tc_Node.ln_Type != NT_PROCESS)
+        return;
+    sig = AllocSignal(-1);
+    if (sig < 0)
+        return;
+    d->fl_reply = me;
+    d->fl_reply_sig = sig;
+    d->fl_ok = d->fl_quit = d->fl_busy = FALSE;
+    d->fl_head = d->fl_count = 0;
+    d->fl_calling = FALSE;
+    d->fl_flipped = 0;
+    d->fl_est = 0;
+    pri = me->tc_Node.ln_Pri < 127 ? (BYTE)(me->tc_Node.ln_Pri + 1) : 127;
+    p = CreateNewProcTags(NP_Entry, (ULONG)flip_task, NP_Name, (ULONG) "ogles2 screen buffer flips", NP_Priority,
+                          (ULONG)(LONG)pri, NP_StackSize, 8192, TAG_DONE);
+    if (p) {
+        p->pr_Task.tc_UserData = d;
+        Signal(&p->pr_Task, SIGBREAKF_CTRL_F);
+        Wait(1UL << sig);
+        if (d->fl_ok)
+            d->fl_task = &p->pr_Task;
+        else
+            Wait(1UL << sig); /* it has ended */
+    }
+    FreeSignal(sig);
+}
+
+/* Every queued flip made, then the task ended. */
+static void flip_task_stop(struct OGLES2Display *d)
+{
+    BYTE sig;
+    if (!d->fl_task)
+        return;
+    while (d->fl_count || d->fl_busy)
+        if (!sleep_us(1000))
+            Delay(1);
+    while ((sig = AllocSignal(-1)) < 0)
+        Delay(1);
+    d->fl_reply = FindTask(0);
+    d->fl_reply_sig = sig;
+    d->fl_quit = TRUE;
+    SetSignal(0, 1UL << sig);
+    Signal(d->fl_task, SIGBREAKF_CTRL_C);
+    Wait(1UL << sig);
+    FreeSignal(sig);
+    d->fl_task = 0;
+    if (d->fl_render_waits || d->fl_timeouts)
+        ogles2_log("display: the flip task waited for %lu renders, %lu us on average, in %lu sleeps (%lu given up "
+                   "after 2 s)",
+                   d->fl_render_waits, (ULONG)(d->fl_render_us / (d->fl_render_waits ? d->fl_render_waits : 1)),
+                   d->fl_polls, d->fl_timeouts);
+    if (d->fl_calls)
+        ogles2_log("display: the flip task: %lu ChangeScreenBuffer calls, %lu us on average (asleep to the blank)",
+                   d->fl_calls, (ULONG)(d->fl_call_us / d->fl_calls));
+    d->fl_render_waits = d->fl_timeouts = d->fl_calls = d->fl_polls = 0;
+    d->fl_render_us = d->fl_call_us = 0;
+}
+
+BOOL ogles2_display_flips_on_task(const struct OGLES2Display *d)
+{
+    return d->fl_task != 0;
+}
+
+static void close_buffers(struct OGLES2Display *d)
+{
+    int k;
+    if (!d->nbuf)
+        return;
+    flip_task_stop(d);
+    sb_wait_all(d);
+    /* The screen's own bitmap on display again before the buffers go. */
+    if (d->sb_shown != 0 && ChangeScreenBuffer(d->screen, d->sb[0])) {
+        d->sb_pend_safe[0] = d->sb_pend_disp[0] = TRUE;
+        sb_wait_all(d);
+    }
+    for (k = d->nbuf - 1; k >= 0; k--)
+        if (d->sb[k])
+            FreeScreenBuffer(d->screen, d->sb[k]);
+    if (d->sb_flips)
+        ogles2_log("display: %lu flips of %ld screen buffers, %lu refused, %lu swaps with nothing drawn (not "
+                   "flipped); %lu waits for a buffer off the display, %lu us on average; %lu pictures copied "
+                   "(preserved colour)",
+                   d->sb_flips, (ULONG)d->nbuf, d->sb_refused, d->sb_skipped, d->sb_waits,
+                   (ULONG)(d->sb_waits ? d->sb_wait_us / d->sb_waits : 0), d->sb_copies);
+#ifdef OGLES2_FLIP_TRACE
+    for (k = 0; k < trace_n; k++)
+        ogles2_log("trace %lu %lc %ld", trace_ev[k].t - trace_ev[0].t, (ULONG)trace_ev[k].what, (ULONG)trace_ev[k].v);
+    trace_n = 0;
+    trace_flips = 0;
+#endif
+    if (d->sb_locks)
+        ogles2_log("display: %lu locks of a screen buffer, %lu us on average, %lu more spared during a flip; %lu "
+                   "moves by rtg.library",
+                   d->sb_locks, (ULONG)(d->sb_lock_us / d->sb_locks), d->fl_spared, d->sb_moves);
+    d->sb_locks = d->sb_moves = d->fl_spared = 0;
+    d->sb_lock_us = 0;
+    for (k = 0; k < 3; k++)
+        d->sb_base[k] = 0;
+    FreeVec(d->sb_port);
+    d->sb_port = 0;
+    for (k = 0; k < 3; k++) {
+        d->sb[k] = 0;
+        d->sb_pend_safe[k] = d->sb_pend_disp[k] = FALSE;
+    }
+    d->nbuf = 0;
+    d->sb_flips = d->sb_refused = d->sb_skipped = d->sb_waits = d->sb_copies = 0;
+    d->sb_wait_us = 0;
+    d->sb_drawn = FALSE;
+    d->sb_copy_from = -1;
+    d->bitmap = d->screen->RastPort.BitMap;
+}
+
+/* The buffers, after the screen's bitmap passed probe_bitmap: each a 32-bit
+ * layout the tile store writes, with the screen bitmap's row length (VC4
+ * sizes its frame by it). FALSE: none, the screen's bitmap as before. */
+static BOOL open_buffers(struct OGLES2Display *d, int n)
+{
+    struct MsgPort *p;
+    int k;
+    d->sb_port = p = AllocVec(sizeof(*p), MEMF_PUBLIC | MEMF_CLEAR);
+    if (!p)
+        return FALSE;
+    p->mp_Node.ln_Type = NT_MSGPORT;
+    p->mp_Flags = PA_IGNORE;
+    p->mp_MsgList.lh_Head = (struct Node *)&p->mp_MsgList.lh_Tail;
+    p->mp_MsgList.lh_TailPred = (struct Node *)&p->mp_MsgList.lh_Head;
+    d->nbuf = (UBYTE)n;
+    for (k = 0; k < n; k++) {
+        ULONG pixfmt = 0, bprow = 0, base = 0;
+        APTR lock;
+        int swap;
+        d->sb[k] = AllocScreenBuffer(d->screen, 0, k ? SB_COPY_BITMAP : SB_SCREEN_BITMAP);
+        if (!d->sb[k]) {
+            ogles2_log("display: AllocScreenBuffer %ld of %ld failed", (ULONG)k + 1, (ULONG)n);
+            goto fail;
+        }
+        d->sb[k]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort = p;
+        d->sb[k]->sb_DBufInfo->dbi_DispMessage.mn_ReplyPort = p;
+        lock = LockBitMapTags(d->sb[k]->sb_BitMap, LBMI_PIXFMT, (ULONG)&pixfmt, LBMI_BYTESPERROW, (ULONG)&bprow,
+                              LBMI_BASEADDRESS, (ULONG)&base, TAG_DONE);
+        if (!lock) {
+            ogles2_log("display: screen buffer %ld cannot be locked", (ULONG)k + 1);
+            goto fail;
+        }
+        UnLockBitMap(lock);
+        if (bprow != d->bprow || !store_swap_for(pixfmt, &swap) || swap != d->rb_swap) {
+            ogles2_log("display: screen buffer %ld: pixel format %ld, %ld bytes a row (the screen: %ld)",
+                       (ULONG)k + 1, pixfmt, bprow, d->bprow);
+            goto fail;
+        }
+        ogles2_log("display: screen buffer %ld at 0x%08lx%s", (ULONG)k + 1, base,
+                   (ULONG)(ogles2_device_gpu_reachable(base, bprow * (ULONG)d->height) ? ""
+                                                                                    : ", NOT in memory the GPU reaches"));
+    }
+    d->sb_shown = 0;
+    d->sb_cur = 1;
+    d->sb_copy_from = -1;
+    d->bitmap = d->sb[1]->sb_BitMap;
+    return TRUE;
+fail:
+    for (k = n - 1; k >= 0; k--)
+        if (d->sb[k]) {
+            FreeScreenBuffer(d->screen, d->sb[k]);
+            d->sb[k] = 0;
+        }
+    FreeVec(p);
+    d->sb_port = 0;
+    d->nbuf = 0;
+    return FALSE;
+}
+
+/* The frame drawn (the bitmap unlocked) on display: queued for the flip
+ * task, which waits for its render if `wait`; without the task, shown now
+ * (its render done). */
+void ogles2_display_flip(struct OGLES2Display *d, BOOL preserve, BOOL wait, UBYTE frame)
+{
+    int b = d->sb_cur;
+    BOOL ok;
+    if (d->nbuf < 2)
+        return;
+    if (!d->sb_drawn) {
+        d->sb_skipped++; /* a swap with nothing drawn: the shown picture stays */
+        return;
+    }
+    sb_collect(d);
+    if (d->fl_task) {
+        int k;
+        while (d->fl_count >= 4) /* not with three buffers: ogles2_display_ready waits first */
+            if (!sleep_us(1000))
+                Delay(1);
+        d->sb_pend_safe[b] = d->sb_pend_disp[b] = TRUE;
+        Forbid();
+        k = (d->fl_head + d->fl_count) & 3;
+        d->fl_buf[k] = (UBYTE)b;
+        d->fl_frame[k] = frame;
+        d->fl_wait[k] = wait;
+        d->fl_t[k] = ogles2_clock_us();
+        d->fl_count++;
+        Permit();
+        ogles2_flip_trace('q', b);
+        Signal(d->fl_task, SIGBREAKF_CTRL_E);
+    } else {
+        ok = ChangeScreenBuffer(d->screen, d->sb[b]) != 0;
+        if (!ok) {
+            /* An earlier flip still under way: once all are done, again. */
+            sb_wait_all(d);
+            ok = ChangeScreenBuffer(d->screen, d->sb[b]) != 0;
+        }
+        if (!ok) {
+            d->sb_refused++; /* this frame not shown; the next goes into the same buffer */
+            return;
+        }
+        d->sb_pend_safe[b] = d->sb_pend_disp[b] = TRUE;
+        d->sb_shown = (UBYTE)b;
+    }
+    d->sb_flips++;
+    d->sb_cur = (UBYTE)((b + 1) % d->nbuf);
+    d->bitmap = d->sb[d->sb_cur]->sb_BitMap;
+    d->sb_copy_from = preserve ? (BYTE)b : -1;
+    d->sb_drawn = FALSE;
+}
+
+/* Before the buffer drawn into is written (a job) or read (glReadPixels,
+ * glCopyTex*): off the display, and its own messages back (its next flip
+ * reuses them). The flip that replaced it is that of the buffer after it.
+ * For a preserved colour the shown picture is copied in when the frame's
+ * first job needs it (it loads its colour) or the CPU reads it. */
+void ogles2_display_ready(struct OGLES2Display *d, BOOL need_picture)
+{
+    int b, after;
+    if (d->nbuf < 2)
+        return;
+    b = d->sb_cur;
+    after = (b + 1) % d->nbuf;
+    sb_collect(d);
+    if (d->sb_pend_safe[after] || d->sb_pend_safe[b] || d->sb_pend_disp[b]) {
+        ULONG t0 = ogles2_clock_us();
+        ogles2_flip_trace('r', b * 8 + (d->sb_pend_safe[after] ? 1 : 0) + (d->sb_pend_safe[b] ? 2 : 0) +
+                                   (d->sb_pend_disp[b] ? 4 : 0));
+        while (d->sb_pend_safe[after] || d->sb_pend_safe[b] || d->sb_pend_disp[b]) {
+            sb_wait_reply(d);
+            sb_collect(d);
+        }
+        ogles2_flip_trace('R', b);
+        d->sb_waits++;
+        d->sb_wait_us += (double)(ULONG)(ogles2_clock_us() - t0);
+    }
+    if (d->sb_copy_from >= 0) {
+        int from = d->sb_copy_from;
+        d->sb_copy_from = -1;
+        if (need_picture) {
+            /* The GPU wrote it past the CPU's caches: invalidate what the
+             * copy reads (as ogles2_display_read), then the copy; the next
+             * job's clean writes the CPU's lines out before the GPU loads. */
+            ULONG bprow = 0, base = 0, len;
+            APTR lock = LockBitMapTags(d->sb[from]->sb_BitMap, LBMI_BYTESPERROW, (ULONG)&bprow, LBMI_BASEADDRESS,
+                                       (ULONG)&base, TAG_DONE);
+            if (lock) {
+                len = bprow * d->height;
+                CachePostDMA((APTR)base, &len, 0);
+                UnLockBitMap(lock);
+            }
+            BltBitMap(d->sb[from]->sb_BitMap, 0, 0, d->bitmap, 0, 0, d->width, d->height, 0xC0, 0xFF, 0);
+            d->sb_copies++;
+        }
+    }
+}
+
+void ogles2_display_buffers_off(struct OGLES2Display *d)
+{
+    close_buffers(d);
+}
+
+/* Where the display takes them: a screen of our own, or a window that is
+ * all of its private screen (SDL2's full screen: nothing else draws into
+ * that screen, and SDL deletes its context before it closes the window and
+ * the screen). */
+void ogles2_display_buffers_on(struct OGLES2Display *d)
+{
+    if (d->sb_want < 2 || d->nbuf)
+        return;
+    if (!d->own_screen && !d->direct) {
+        ogles2_log("display: screen buffers only on a screen of the library's own (OGLES2_CCT_MODEID) or in a "
+                   "window that is all of its private screen: one buffer");
+        return;
+    }
+    if (!open_buffers(d, d->sb_want)) {
+        ogles2_log("display: %ld screen buffers not to be had: one buffer", (ULONG)d->sb_want);
+        return;
+    }
+    flip_task_start(d);
+    ogles2_log("display: %ld screen buffers flipped by ChangeScreenBuffer on %s, %s: no tearing, at most the "
+               "refresh rate (vsync is the flips')",
+               (ULONG)d->nbuf, (ULONG)(d->own_screen ? "the library's screen" : "the window's private screen"),
+               (ULONG)(d->fl_task ? "by a task of their own" : "by the program's task"));
+    if (!d->sb_card_logged) {
+        d->sb_card_logged = TRUE;
+        log_card();
+    }
+}
+
+/* OGLES2_CCT_PISTORM_BUFFERS, else ENV:OGLES2/Buffers: 1, 2 or 3 (the tag's
+ * other values were refused at the create); 1 without either. */
+static int buffers_wanted(struct TagItem *tags, const char **from)
+{
+    struct TagItem *t = FindTagItem(OGLES2_CCT_PISTORM_BUFFERS, tags);
+    char var[4];
+    if (t) {
+        *from = "OGLES2_CCT_PISTORM_BUFFERS";
+        return (int)t->ti_Data;
+    }
+    *from = "ENV:OGLES2/Buffers";
+    if (GetVar((STRPTR) "OGLES2/Buffers", (STRPTR)var, sizeof(var), GVF_GLOBAL_ONLY) > 0) {
+        if (var[0] >= '1' && var[0] <= '3' && (!var[1] || var[1] == '\n' || var[1] == ' '))
+            return var[0] - '0';
+        ogles2_log("display: ENV:OGLES2/Buffers \"%s\" is not 1, 2 or 3: ignored", (ULONG)var);
+    }
+    return 1;
+}
+
 void ogles2_display_close(struct OGLES2Display *d)
 {
     if (d->vs_waits)
@@ -655,6 +1286,7 @@ void ogles2_display_close(struct OGLES2Display *d)
                    d->vs_max_line);
     ogles2_display_unlock(d);
     ogles2_display_wait_done(d);
+    close_buffers(d);
     if (d->own_bitmap && d->bitmap)
         FreeBitMap(d->bitmap);
     if (d->input_window) {
@@ -713,6 +1345,13 @@ BOOL ogles2_display_open(struct OGLES2Display *d, struct TagItem *tags, ULONG *w
         ogles2_display_close(d);
         return FALSE;
     }
+    {
+        const char *from;
+        d->sb_want = (UBYTE)buffers_wanted(tags, &from);
+        if (d->sb_want > 1)
+            ogles2_log("display: %ld screen buffers asked for (%s)", (ULONG)d->sb_want, (ULONG)from);
+        ogles2_display_buffers_on(d);
+    }
     ogles2_log("display: %s, %ldx%ld, %s", (ULONG)(bitmap ? "application bitmap" :
                                                 d->direct ? "application window, all of its screen (no copy)" :
                                                 window ? "application window" :
@@ -724,8 +1363,36 @@ BOOL ogles2_display_open(struct OGLES2Display *d, struct TagItem *tags, ULONG *w
 
 BOOL ogles2_display_lock(struct OGLES2Display *d)
 {
-    if (d->lock)
+    if (d->lock || d->sb_unlocked)
         return TRUE;
+    if (d->nbuf > 1) {
+        /* A screen buffer: its time, and whether rtg.library moved it. */
+        int b = d->sb_cur;
+        ULONG t0;
+        Forbid();
+        if (d->fl_calling && d->fl_next == b) { /* flip_call */
+            d->base = d->fl_next_base;
+            d->bprow = d->fl_next_bprow;
+            d->sb_unlocked = TRUE;
+        }
+        Permit();
+        if (d->sb_unlocked) {
+            d->fl_spared++;
+            return TRUE;
+        }
+        t0 = ogles2_clock_us();
+        d->lock = LockBitMapTags(d->bitmap, LBMI_BYTESPERROW, (ULONG)&d->bprow, LBMI_BASEADDRESS,
+                                 (ULONG)&d->base, TAG_DONE);
+        d->sb_lock_us += (double)(ULONG)(ogles2_clock_us() - t0);
+        d->sb_locks++;
+        if (d->lock) {
+            if (d->sb_base[b] && d->sb_base[b] != d->base && ++d->sb_moves <= 6)
+                ogles2_log("display: screen buffer %ld moved from 0x%08lx to 0x%08lx (by rtg.library)", (ULONG)b + 1,
+                           d->sb_base[b], d->base);
+            d->sb_base[b] = d->base;
+        }
+        return d->lock != 0;
+    }
     d->lock = LockBitMapTags(d->bitmap, LBMI_BYTESPERROW, (ULONG)&d->bprow, LBMI_BASEADDRESS,
                              (ULONG)&d->base, TAG_DONE);
     return d->lock != 0;
@@ -754,6 +1421,7 @@ void ogles2_display_dma(struct OGLES2Display *d, BOOL after)
 
 void ogles2_display_unlock(struct OGLES2Display *d)
 {
+    d->sb_unlocked = FALSE;
     if (d->lock) {
         UnLockBitMap(d->lock);
         d->lock = 0;
@@ -765,6 +1433,7 @@ void ogles2_display_read(struct OGLES2Display *d, UWORD x, UWORD y, UWORD w, UWO
 {
     struct RastPort rp;
     UWORD r;
+    ogles2_display_ready(d, TRUE); /* screen buffers: the one drawn into, with its picture */
     if ((d->own_screen || d->direct) && h && ogles2_display_lock(d)) {
         /* The rows y .. y+h-1, bottom-up: in memory from the top one. */
         ULONG len = d->bprow * h;

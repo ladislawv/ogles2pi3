@@ -1,0 +1,134 @@
+buffers at 0x367e9000 and 0x0b4e0824, 2560 bytes a row
+the plane's pointer word: display list word 582 = 0xf67e9000, the context after it 0xf688b800
+the HVS's line counts to 1080
+spy: VideoCore.card at 0x082dd4cc, BoardInfo 0x082de204, display 1080 lines
+spy on, mode 2: the soft interrupt caused when the DBufInfo is queued and the HVS is on the new buffer
+flip  call at line  | frames after the call's (line): returned, pointer written, HVS reads it, safe, displayed
+  0    285  1 (   7)  never    never    1 (   7)  1 (   7)
+      I    186 us  frame +0 line  297  task                   arg 00000000
+      I    279 us  frame +0 line  304  task                   arg 00000000
+      P    293 us  frame +0 line  305  task                   arg 36915000
+      p    323 us  frame +0 line  307  task                   arg 36915000
+      P   1331 us  frame +0 line  375  task                   arg 36915000
+      p   1339 us  frame +0 line  375  task                   arg 36915000
+      I   1357 us  frame +0 line  376  task             waitq arg 00000001
+      S  11951 us  frame +1 line    7  interrupt        waitq arg 00000000
+      I  12045 us  frame +1 line    7  task      dblist       arg 00000001
+      C  12068 us  frame +1 line    7  task      dblist       arg 00000001
+      S  12097 us  frame +1 line    7  interrupt dblist       arg 00000000
+  1    957  1 (   7)  0 ( 994)  1 (   7)  1 (   7)  1 (   7)
+      I     95 us  frame +0 line  964  task                   arg 00000000
+      P    104 us  frame +0 line  964  task                   arg 367e9000
+      p    120 us  frame +0 line  965  task                   arg 367e9000
+      P    146 us  frame +0 line  967  task                   arg 367e9000
+      p    152 us  frame +0 line  968  task                   arg 367e9000
+      I    166 us  frame +0 line  968  task             waitq arg 00000001
+      S   1978 us  frame +1 line    7  interrupt        waitq arg 00000000
+      I   2042 us  frame +1 line    7  task      dblist       arg 00000001
+      C   2049 us  frame +1 line    7  task      dblist       arg 00000001
+      S   2074 us  frame +1 line    7  interrupt dblist       arg 00000000
+  2    542  1 (   7)  0 ( 583)  1 (   7)  0 (1080)  0 (1080)
+      I     84 us  frame +0 line  548  task                   arg 00000000
+      P     92 us  frame +0 line  549  task                   arg 36915000
+      p    106 us  frame +0 line  550  task                   arg 36915000
+      P    128 us  frame +0 line  551  task                   arg 36915000
+      p    134 us  frame +0 line  551  task                   arg 36915000
+      I    147 us  frame +0 line  552  task             waitq arg 00000001
+      S   8131 us  frame +1 line    7  interrupt        waitq arg 00000000
+      I   8192 us  frame +1 line    7  task      dblist       arg 00000001
+      C   8198 us  frame +1 line    7  task      dblist       arg 00000001
+      S   8224 us  frame +1 line    7  interrupt dblist       arg 00000000
+  3     81  1 (   7)  0 ( 104)  1 (   7)  0 (1080)  0 (1080)
+      I     77 us  frame +0 line   86  task                   arg 00000000
+      P     85 us  frame +0 line   87  task                   arg 367e9000
+      p     98 us  frame +0 line   88  task                   arg 367e9000
+      P    117 us  frame +0 line   89  task                   arg 367e9000
+      p    122 us  frame +0 line   89  task                   arg 367e9000
+      I    135 us  frame +0 line   90  task             waitq arg 00000001
+      S  14950 us  frame +1 line    7  interrupt        waitq arg 00000000
+      I  15009 us  frame +1 line    7  task      dblist       arg 00000001
+      C  15015 us  frame +1 line    7  task      dblist       arg 00000001
+      S  15040 us  frame +1 line    7  interrupt dblist       arg 00000000
+  4    108  1 (   7)  0 ( 152)  1 (   7)  0 (1080)  0 (1080)
+      I     96 us  frame +0 line  114  task                   arg 00000000
+      P    105 us  frame +0 line  115  task                   arg 36915000
+      p    122 us  frame +0 line  116  task                   arg 36915000
+      P    398 us  frame +0 line  135  task                   arg 36915000
+      p    404 us  frame +0 line  135  task                   arg 36915000
+      I    419 us  frame +0 line  136  task             waitq arg 00000001
+      S  14569 us  frame +1 line    7  interrupt        waitq arg 00000000
+      I  14633 us  frame +1 line    7  task      dblist       arg 00000001
+      C  14639 us  frame +1 line    7  task      dblist       arg 00000001
+      S  14665 us  frame +1 line    7  interrupt dblist       arg 00000000
+  5    135  1 (   7)  0 ( 145)  1 (   7)  1 (   7)  1 (   7)
+      I     57 us  frame +0 line  138  task                   arg 00000000
+      P     64 us  frame +0 line  139  task                   arg 367e9000
+      p     73 us  frame +0 line  139  task                   arg 367e9000
+      P     84 us  frame +0 line  140  task                   arg 367e9000
+      p     90 us  frame +0 line  141  task                   arg 367e9000
+      I    101 us  frame +0 line  141  task             waitq arg 00000001
+      S  14169 us  frame +1 line    7  interrupt        waitq arg 00000000
+      I  14214 us  frame +1 line    7  task      dblist       arg 00000001
+      C  14220 us  frame +1 line    7  task      dblist       arg 00000001
+      S  14245 us  frame +1 line    7  interrupt dblist       arg 00000000
+  6    162  1 (   7)  0 ( 172)  1 (   7)  1 (   7)  1 (   7)
+      I     51 us  frame +0 line  166  task                   arg 00000000
+      P     57 us  frame +0 line  166  task                   arg 36915000
+      p     64 us  frame +0 line  167  task                   arg 36915000
+      P     73 us  frame +0 line  167  task                   arg 36915000
+      p     79 us  frame +0 line  168  task                   arg 36915000
+      I     90 us  frame +0 line  169  task             waitq arg 00000001
+      S  13764 us  frame +1 line    7  interrupt        waitq arg 00000000
+      I  13812 us  frame +1 line    7  task      dblist       arg 00000001
+      C  13818 us  frame +1 line    7  task      dblist       arg 00000001
+      S  13844 us  frame +1 line    7  interrupt dblist       arg 00000000
+  7    189  1 (   7)  0 ( 199)  1 (   7)  0 (1080)  0 (1080)
+      I     54 us  frame +0 line  193  task                   arg 00000000
+      P     61 us  frame +0 line  193  task                   arg 367e9000
+      p     70 us  frame +0 line  194  task                   arg 367e9000
+      P     82 us  frame +0 line  194  task                   arg 367e9000
+      p     88 us  frame +0 line  195  task                   arg 367e9000
+      I    100 us  frame +0 line  196  task             waitq arg 00000001
+      S  13359 us  frame +1 line    7  interrupt        waitq arg 00000000
+      I  13406 us  frame +1 line    7  task      dblist       arg 00000001
+      C  13412 us  frame +1 line    7  task      dblist       arg 00000001
+      S  13437 us  frame +1 line    7  interrupt dblist       arg 00000000
+  8    216  1 (   7)  0 ( 225)  1 (   7)  0 (1080)  0 (1080)
+  9    243  1 (   7)  0 ( 253)  1 (   7)  0 (1080)  0 (1080)
+ 10    270  1 (   7)  0 ( 280)  1 (   7)  1 (   7)  1 (   7)
+ 11    297  1 (   7)  0 ( 306)  1 (   7)  1 (   0)  1 (   0)
+ 12    324  1 (   7)  0 ( 334)  1 (   7)  1 (   7)  1 (   7)
+ 13    351  1 (   7)  0 ( 361)  1 (   7)  0 (1080)  0 (1080)
+ 14    378  1 (   7)  0 ( 388)  1 (   7)  1 (   7)  1 (   7)
+ 15    405  1 (   7)  0 ( 414)  1 (   7)  0 (1080)  0 (1080)
+ 16    432  1 (   7)  0 ( 443)  1 (   7)  1 (   7)  1 (   7)
+ 17    459  1 (   7)  0 ( 468)  1 (   7)  0 (1080)  0 (1080)
+ 18    222  1 (   7)  0 ( 231)  1 (   7)  1 (   7)  1 (   7)
+ 19    513  never    0 ( 523)  1 (   7)  1 (   7)  1 (   7)
+ 20    540  1 (   7)  0 ( 552)  1 (   7)  0 (1080)  0 (1080)
+ 21    567  1 (   7)  0 ( 576)  1 (   7)  1 (   7)  1 (   7)
+ 22    594  1 (   7)  0 ( 603)  1 (   7)  0 (1080)  0 (1080)
+ 23    621  1 (   7)  0 ( 631)  1 (   7)  1 (   7)  1 (   7)
+ 24    223  1 (   7)  0 ( 232)  1 (   7)  0 (1080)  0 (1080)
+ 25    223  1 (   7)  0 ( 232)  1 (   7)  1 (   7)  1 (   7)
+ 26    702  1 (   7)  0 ( 712)  1 (   7)  0 (1080)  0 (1080)
+ 27    729  1 (   7)  0 ( 738)  1 (   7)  0 (1080)  0 (1080)
+ 28    756  1 (   7)  0 ( 766)  1 (   7)  1 (   7)  1 (   7)
+ 29    223  never    0 ( 233)  1 (   7)  0 (1080)  0 (1080)
+ 30    254  1 (   7)  0 ( 269)  1 (   7)  1 (   7)  1 (   7)
+ 31    224  1 (   7)  0 ( 246)  1 (   7)  1 (   7)  1 (   7)
+ 32    247  1 (   7)  0 ( 264)  1 (   7)  1 (   7)  1 (   7)
+ 33    891  1 (   7)  0 ( 907)  1 (   7)  1 (   7)  1 (   7)
+ 34    235  1 (   7)  0 ( 255)  1 (   7)  1 (   7)  1 (   7)
+ 35    945  1 (   7)  0 ( 980)  1 (   7)  0 (1080)  0 (1080)
+ 36    252  1 (   7)  0 ( 279)  1 (   7)  0 (1080)  0 (1080)
+ 37    999  1 (   7)  0 (1024)  1 (   7)  1 (   7)  1 (   7)
+ 38   1026  1 (   7)  0 (1059)  1 (   7)  1 (   7)  1 (   7)
+ 39   1053  1 (   7)  0 (1076)  1 (   7)  0 (1080)  0 (1080)
+call returned               1 frame after: 38
+pointer word written        0 frames after: 39
+HVS reads the new buffer    1 frame after: 39
+safe message                0 frames after: 18  1 frame after: 22
+displayed message           0 frames after: 18  1 frame after: 22
+spy off (401 calls logged)
+done

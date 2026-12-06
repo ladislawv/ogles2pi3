@@ -365,8 +365,10 @@ BOOL ogles2_job_flush(struct OGLES2Context *ctx, BOOL frame_end)
             queue = TRUE;
         }
     }
+    ogles2_flip_trace('j', fb != 0);
     if (!queue)
         ogles2_job_finish(ctx); /* the previous render, if it still runs */
+    ogles2_flip_trace('f', fb != 0);
     if (!ctx->job_open) {
         if (frame_end)
             ctx->zs_saved = FALSE;
@@ -395,6 +397,12 @@ BOOL ogles2_job_flush(struct OGLES2Context *ctx, BOOL frame_end)
         ogles2_job_finish(ctx);
     }
     defer = may_defer(ctx, fb != 0);
+    /* Screen buffers (display.c): the one this job writes off the display
+     * first, and with a preserved colour the shown picture copied into it
+     * if the job loads its colour; before the submission lock, so nobody
+     * waits for the display behind this program. */
+    if (!fb)
+        ogles2_display_ready(&ctx->display, !ctx->job_clear_color && !(ctx->job_noload & OGLES2_DISCARD_COLOR));
     if (!v3d_gpu_lock(gpu, GPU_LOCK_TIMEOUT_MS)) {
         drop = "the GPU stayed busy (another program holds the submission lock)";
         goto out;
@@ -427,6 +435,8 @@ BOOL ogles2_job_flush(struct OGLES2Context *ctx, BOOL frame_end)
         drop = "the render bitmap could not be locked";
         goto out;
     }
+    if (!fb)
+        ctx->display.sb_drawn = TRUE; /* screen buffers: this frame has a picture to show */
 
     if (!be->job_build(ctx, fb ? &tg : 0, store_zs)) {
         if (!fb)
@@ -482,6 +492,7 @@ BOOL ogles2_job_flush(struct OGLES2Context *ctx, BOOL frame_end)
     }
     if (wb == OGLES2_WAIT_OK) {
         UBYTE frame_no = be->job_render(ctx);
+        ogles2_flip_trace('k', fb != 0);
         if (defer) {
             /* The render runs on; ogles2_job_finish waits for it. The
              * screen's bitmap is unlocked now: it is on display, so it does

@@ -351,6 +351,7 @@ const struct OGLES2Backend ogles2_backend_vc4 = {
     ogles2_vc4_job_bin,
     ogles2_vc4_job_render,
     ogles2_vc4_wait_render,
+    0, /* render_done: the frame is copied in wait_render */
     ogles2_vc4_job_retire,
     ogles2_vc4_job_end,
     ogles2_vc4_job_report_stop,

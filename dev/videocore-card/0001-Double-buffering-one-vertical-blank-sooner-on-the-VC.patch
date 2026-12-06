@@ -1,0 +1,173 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ogles2 <ogles2@localhost>
+Date: Sat, 5 Dec 2026 23:06:02 +0100
+Subject: [PATCH] Double buffering one vertical blank sooner on the VC6
+
+rtg.library's ChangeScreenBuffer() calls SetPanning(), waits for a vertical
+blank, then queues the DBufInfo and calls SetInterrupt(TRUE); the safe and
+displayed messages go out at the next blank. The HVS already reads the new
+buffer at the first blank (SetPanning() writes the pointer word at once), so
+the messages came a refresh late and two buffers flipped at 30 fps.
+
+SetInterrupt(TRUE) with a DBufInfo on the list now causes the soft interrupt
+at once when the HVS's context word shows it reading the buffer the plane's
+pointer word points at, and nobody waits in the WaitQ.
+
+Measured on the Pi 4 with ogles2's m6_fliptime (the same logic in a test
+wrapping the BoardInfo hooks): the messages at the first blank.
+---
+ src/emu68-vc4.h |  7 +++++++
+ src/vblank.c    | 40 ++++++++++++++++++++++++++++++++++++++++
+ src/vblank.h    | 11 +++++++++++
+ src/vc6.c       |  8 ++++++--
+ 4 files changed, 64 insertions(+), 2 deletions(-)
+
+diff --git a/src/emu68-vc4.h b/src/emu68-vc4.h
+index 8e89cdb..2218b50 100644
+--- a/src/emu68-vc4.h
++++ b/src/emu68-vc4.h
+@@ -125,6 +125,13 @@ struct VC4Base {
+     volatile ULONG          vc4_VBlankCount;
+     volatile ULONG          vc4_SpriteWord;
+     volatile UBYTE          vc4_SpritePending;
++
++    /* The pointer word of the screen's plane in the display list as SetPanning last wrote it (VC6 only), the word
++       written and the bytes of the picture it points at: VBlank_FlipSooner() reads the HVS's context word after
++       it. NULL when unknown. */
++    volatile uint32_t *     vc4_PlanePtr;
++    ULONG                   vc4_PlaneWord;
++    ULONG                   vc4_PlaneBytes;
+ };
+ 
+ void bug(const char * restrict format, ...);
+diff --git a/src/vblank.c b/src/vblank.c
+index f1e57f4..6598d45 100644
+--- a/src/vblank.c
++++ b/src/vblank.c
+@@ -15,6 +15,16 @@
+ 
+     The pixelvalve only raises it while somebody needs it: rtg.library calls SetInterrupt() when a task starts to
+     wait, and the handler switches it off again when nobody is left, so that there is no cost when idle.
++
++    Double buffering one vertical blank sooner (VBlank_FlipSooner, VC6): rtg.library's ChangeScreenBuffer() calls
++    SetPanning(), waits for a vertical blank in the WaitQ, then puts the DBufInfo on DoubleBufferList and calls
++    SetInterrupt(TRUE); the safe and displayed messages go out at the vertical blank after that one. SetPanning()
++    writes the plane's pointer word at once, and the HVS takes it when it starts its next frame, so at the first
++    blank it already reads the new buffer and the one it replaced is free: the messages came a refresh late, and
++    two buffers flipped at half the refresh rate (measured with ogles2's m6_fliptime on the Pi 4, 2026-12-05).
++    So when SetInterrupt(TRUE) comes with a DBufInfo on the list and the HVS's context word (after the pointer
++    word) shows it reading the buffer the pointer word points at, the soft interrupt is caused at once and sends
++    them. Not while a task waits in the WaitQ, which it would wake before the blank.
+ */
+ 
+ #include <exec/types.h>
+@@ -213,6 +223,33 @@ static void VBlank_Arm(struct VC4Base *VC4Base)
+     }
+ }
+ 
++/* See the top of the file: the messages of a DBufInfo just queued sent now, when the buffer it replaced is
++   already free (the HVS reads the new one) and nobody waits in the WaitQ */
++static void VBlank_FlipSooner(struct BoardInfo *bi)
++{
++    struct VC4Base *VC4Base = (struct VC4Base *)bi->CardBase;
++    struct ExecBase *SysBase = VC4Base->vc4_SysBase;
++    volatile uint32_t *ptr = VC4Base->vc4_PlanePtr;
++    ULONG word, context;
++
++    if (ptr == NULL || bi->DoubleBufferList == NULL)
++        return;
++
++    /* The word still the one SetPanning() wrote, and the HVS inside the picture it points at */
++    word = LE32(ptr[0]);
++    if (word != VC4Base->vc4_PlaneWord)
++        return;
++    word &= 0x3fffffff;
++    context = LE32(ptr[1]) & 0x3fffffff;
++    if (context < word || context >= word + VC4Base->vc4_PlaneBytes)
++        return;
++
++    Disable();
++    if (bi->WaitQ.mlh_Head == NULL || bi->WaitQ.mlh_Head->mln_Succ == NULL)
++        Cause(&bi->SoftInterrupt);
++    Enable();
++}
++
+ /* rtg.library enables the interrupt when a task starts to wait and disables it at the screen switches.
+    A position of the sprite which waits keeps it on until the next vertical blank. Returns the previous state. */
+ static BOOL VBlank_SetInterrupt(REGARG(struct BoardInfo *b, "a0"), REGARG(BOOL enable, "d0"))
+@@ -226,7 +263,10 @@ static BOOL VBlank_SetInterrupt(REGARG(struct BoardInfo *b, "a0"), REGARG(BOOL e
+     }
+ 
+     if (enable)
++    {
+         VBlank_Arm(VC4Base);
++        VBlank_FlipSooner(b);
++    }
+     else if (!VC4Base->vc4_SpritePending)
+         PV_Write(VC4Base, PV_INTEN, 0);
+ 
+diff --git a/src/vblank.h b/src/vblank.h
+index 19fb120..c8828b6 100644
+--- a/src/vblank.h
++++ b/src/vblank.h
+@@ -25,6 +25,17 @@ void VBlank_Exit(struct VC4Base *VC4Base);
+ */
+ void VBlank_WriteSprite(struct VC4Base *VC4Base, ULONG word);
+ 
++/*
++    Notes the pointer word of the screen's plane which SetPanning() has just written (ptr), with the size of the
++    picture it points at, for VBlank_FlipSooner() in vblank.c.
++*/
++static inline void VBlank_SetPlane(struct VC4Base *VC4Base, volatile uint32_t *ptr, ULONG bytes)
++{
++    VC4Base->vc4_PlanePtr = ptr;
++    VC4Base->vc4_PlaneWord = LE32(*ptr);
++    VC4Base->vc4_PlaneBytes = bytes;
++}
++
+ /* Forgets a word which waits: called when vc4_MouseCoord moves to a new display list, which gets the current
+    position of the sprite anyway */
+ static inline void VBlank_DropSprite(struct VC4Base *VC4Base)
+diff --git a/src/vc6.c b/src/vc6.c
+index 4b56e1f..07a16e8 100644
+--- a/src/vc6.c
++++ b/src/vc6.c
+@@ -323,6 +323,7 @@ void VC6_SetPanning(REGARG(struct BoardInfo *b, "a0"), REGARG(UBYTE *addr, "a1")
+             plane = VC4Base->vc4_ActivePlane;
+             pos = BUDDY_OFFSET(plane);
+             wr32le(&displist[pos + 5], 0xc0000000 | (ULONG)addr + y_offset * bytes_per_row + x_offset * bytes_per_pix);
++            VBlank_SetPlane(VC4Base, &displist[pos + 5], bytes_per_row * b->ModeInfo->Height);
+             if (VC4Base->vc4_SpriteVisible)
+                 VC6_SetSpritePosition(b, VC4Base->vc4_MouseX, VC4Base->vc4_MouseY, format);
+         }
+@@ -337,7 +338,8 @@ void VC6_SetPanning(REGARG(struct BoardInfo *b, "a0"), REGARG(UBYTE *addr, "a1")
+             wr32le(&displist[cnt++], VC6_POS2_H(b->ModeInfo->Height) | VC6_POS2_W(b->ModeInfo->Width));
+             wr32le(&displist[cnt++], 0xdeadbeef);
+ 
+-            wr32le(&displist[cnt++], 0xc0000000 | (ULONG)addr + y_offset * bytes_per_row + x_offset * bytes_per_pix);
++            wr32le(&displist[cnt], 0xc0000000 | (ULONG)addr + y_offset * bytes_per_row + x_offset * bytes_per_pix);
++            VBlank_SetPlane(VC4Base, &displist[cnt++], bytes_per_row * b->ModeInfo->Height);
+             wr32le(&displist[cnt++], 0xdeadbeef);
+             wr32le(&displist[cnt++], bytes_per_row);
+ 
+@@ -424,6 +426,7 @@ void VC6_SetPanning(REGARG(struct BoardInfo *b, "a0"), REGARG(UBYTE *addr, "a1")
+             plane = VC4Base->vc4_ActivePlane;
+             pos = BUDDY_OFFSET(plane);
+             wr32le(&displist[pos + 6], 0xc0000000 | (ULONG)addr + y_offset * bytes_per_row + x_offset * bytes_per_pix);
++            VBlank_SetPlane(VC4Base, &displist[pos + 6], bytes_per_row * b->ModeInfo->Height);
+             if (VC4Base->vc4_SpriteVisible)
+                 VC6_SetSpritePosition(b, VC4Base->vc4_MouseX, VC4Base->vc4_MouseY, format);
+         }
+@@ -440,7 +443,8 @@ void VC6_SetPanning(REGARG(struct BoardInfo *b, "a0"), REGARG(UBYTE *addr, "a1")
+             wr32le(&displist[cnt++], VC6_POS2_H(b->ModeInfo->Height) | VC6_POS2_W(b->ModeInfo->Width));
+             wr32le(&displist[cnt++], 0xdeadbeef); // Scratch written by HVS
+ 
+-            wr32le(&displist[cnt++], 0xc0000000 | (ULONG)addr + y_offset * bytes_per_row + x_offset * bytes_per_pix);
++            wr32le(&displist[cnt], 0xc0000000 | (ULONG)addr + y_offset * bytes_per_row + x_offset * bytes_per_pix);
++            VBlank_SetPlane(VC4Base, &displist[cnt++], bytes_per_row * b->ModeInfo->Height);
+             wr32le(&displist[cnt++], 0xdeadbeef); // Scratch written by HVS
+ 
+             // Write pitch
+-- 
+2.43.0
+

@@ -1,0 +1,91 @@
+     1 ogles2.library 1.4 init
+     2 open (count 1)
+     3 open (count 2)
+     4 GPU submission lock "V3D 4.2 submit" at 0x083793D8
+     5 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     6 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     7 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     8 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+    10 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    11 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    12 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    13 aglCreateContext2: probes "P" (ENV:OGLES2/Probe)
+    14 display: render bitmap at 0x36384000, 5120 bytes a row: NOT in memory the GPU reaches
+    15 display: application window, all of its screen (no copy), 1280x720, BGRA
+    16 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    17 device: context pools for 1280x720, D32F, 21522816 bytes of GPU memory in use
+    18 aglCreateContext2: context 0x08DAB64C, 1280x720
+    19 compiler: CaffeineOS:Libs/v3dglslc, 19304900 bytes, id B925966D
+    20 glLinkProgram: PROGDIR:shaders/69857faeac3b989dd306640f.v3dp (5 variants, 3968 bytes of code)
+    21 glLinkProgram: PROGDIR:shaders/9bb2368631c7baeccd38c272.v3dp (5 variants, 4160 bytes of code)
+    22 glLinkProgram: PROGDIR:shaders/aa3584956f991c44102c0c48.v3dp (5 variants, 1464 bytes of code)
+    23 glLinkProgram: PROGDIR:shaders/4c7c02d82f3194b9296d007c.v3dp (5 variants, 1720 bytes of code)
+    24 glLinkProgram: PROGDIR:shaders/c27afcaa97e215583e38fef5.v3dp (5 variants, 2112 bytes of code)
+    25 glLinkProgram: PROGDIR:shaders/1c50d9fad38db4f31aa69f47.v3dp (5 variants, 1656 bytes of code)
+    26 glLinkProgram: PROGDIR:shaders/40f2ce5d962f1ed81abba814.v3dp (5 variants, 1184 bytes of code)
+    27 glLinkProgram: PROGDIR:shaders/55a1aeedca1d9cf3eecaa3ed.v3dp (5 variants, 1376 bytes of code)
+    28 glLinkProgram: PROGDIR:shaders/1b0b17de68556c72f7699a9e.v3dp (5 variants, 1424 bytes of code)
+    29 glLinkProgram: PROGDIR:shaders/302c2b123361c8afa339e989.v3dp (5 variants, 1488 bytes of code)
+    30 glLinkProgram: PROGDIR:shaders/a8d299ad4e3e7ad8f12d617d.v3dp (5 variants, 1000 bytes of code)
+    31 glCopyTexSubImage2D: copies from the default framebuffer drawn by the GPU (the first: 1024x256)
+    32 job: framebuffer 0 drawn while a render runs: tile pools of its own from its next job on, so that its jobs can be queued
+    33 framebuffer 0: tile pools of its own for 1024x256
+    34 periodic: frames to 256: 187631 us a frame, 260 jobs; per job 473 us of CPU work, 72 us render list, 66 us cache, 8 us render wait; 0 textures renamed; 34248192 bytes of GPU memory
+    35 periodic: per frame 2 draws, 232 us in them, 59 us in glBuffer(Sub)Data, 129 us in glTex(Sub)Image2D
+    36 periodic: per frame in draws: 14 us checks, 8 shaders, 77 textures, 33 uniforms, 29 vertex data, 10 record, 7 indices, 51 binning list
+    37 periodic: frames to 512: 18748 us a frame, 256 jobs; per job 370 us of CPU work, 69 us render list, 64 us cache, 2 us render wait; 0 textures renamed; 34248192 bytes of GPU memory
+    38 periodic: per frame 3 draws, 160 us in them, 17 us in glBuffer(Sub)Data, 13 us in glTex(Sub)Image2D
+    39 periodic: per frame in draws: 13 us checks, 4 shaders, 14 textures, 28 uniforms, 25 vertex data, 9 record, 6 indices, 54 binning list
+    40 periodic: frames to 768: 10908 us a frame, 256 jobs; per job 369 us of CPU work, 68 us render list, 64 us cache, 2 us render wait; 0 textures renamed; 34248192 bytes of GPU memory
+    41 periodic: per frame 3 draws, 160 us in them, 13 us in glBuffer(Sub)Data, 4 us in glTex(Sub)Image2D
+    42 periodic: per frame in draws: 13 us checks, 4 shaders, 14 textures, 28 uniforms, 24 vertex data, 9 record, 7 indices, 53 binning list
+    43 periodic: frames to 1024: 7675 us a frame, 256 jobs; per job 366 us of CPU work, 64 us render list, 63 us cache, 2 us render wait; 0 textures renamed; 34248192 bytes of GPU memory
+    44 periodic: per frame 3 draws, 159 us in them, 11 us in glBuffer(Sub)Data, 1 us in glTex(Sub)Image2D
+    45 periodic: per frame in draws: 13 us checks, 4 shaders, 13 textures, 28 uniforms, 23 vertex data, 9 record, 11 indices, 51 binning list
+    46 periodic: frames to 1280: 10801 us a frame, 256 jobs; per job 363 us of CPU work, 68 us render list, 63 us cache, 2 us render wait; 0 textures renamed; 34248192 bytes of GPU memory
+    47 periodic: per frame 3 draws, 163 us in them, 18 us in glBuffer(Sub)Data, 20 us in glTex(Sub)Image2D
+    48 periodic: per frame in draws: 13 us checks, 4 shaders, 20 textures, 30 uniforms, 24 vertex data, 9 record, 6 indices, 49 binning list
+    49 periodic: frames to 1536: 6915 us a frame, 265 jobs; per job 379 us of CPU work, 72 us render list, 61 us cache, 2 us render wait; 0 textures renamed; 34248192 bytes of GPU memory
+    50 periodic: per frame 3 draws, 172 us in them, 12 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    51 periodic: per frame in draws: 14 us checks, 5 shaders, 14 textures, 38 uniforms, 25 vertex data, 14 record, 6 indices, 55 binning list
+    52 periodic: frames to 1792: 7158 us a frame, 256 jobs; per job 380 us of CPU work, 75 us render list, 63 us cache, 2 us render wait; 0 textures renamed; 34248192 bytes of GPU memory
+    53 periodic: per frame 3 draws, 159 us in them, 13 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    54 periodic: per frame in draws: 13 us checks, 4 shaders, 14 textures, 28 uniforms, 28 vertex data, 9 record, 6 indices, 50 binning list
+    55 periodic: frames to 2048: 5765 us a frame, 269 jobs; per job 362 us of CPU work, 71 us render list, 67 us cache, 2 us render wait; 0 textures renamed; 34248192 bytes of GPU memory
+    56 periodic: per frame 3 draws, 161 us in them, 11 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    57 periodic: per frame in draws: 15 us checks, 5 shaders, 14 textures, 33 uniforms, 25 vertex data, 9 record, 6 indices, 52 binning list
+    58 periodic: frames to 2304: 37201 us a frame, 256 jobs; per job 11889 us of CPU work, 68 us render list, 66 us cache, 604 us render wait; 0 textures renamed; 52410128 bytes of GPU memory
+    59 periodic: per frame 314 draws, 5985 us in them, 435 us in glBuffer(Sub)Data, 13 us in glTex(Sub)Image2D
+    60 periodic: per frame in draws: 504 us checks, 142 shaders, 1042 textures, 1008 uniforms, 1841 vertex data, 320 record, 547 indices, 542 binning list
+    61 periodic: frames to 2560: 40901 us a frame, 260 jobs; per job 21984 us of CPU work, 67 us render list, 63 us cache, 828 us render wait; 0 textures renamed; 57099932 bytes of GPU memory
+    62 periodic: per frame 629 draws, 11291 us in them, 996 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    63 periodic: per frame in draws: 1003 us checks, 265 shaders, 1216 textures, 1994 uniforms, 3981 vertex data, 635 record, 1116 indices, 934 binning list
+    64 periodic: frames to 2816: 29003 us a frame, 256 jobs; per job 14593 us of CPU work, 76 us render list, 64 us cache, 445 us render wait; 0 textures renamed; 65364508 bytes of GPU memory
+    65 periodic: per frame 375 draws, 8098 us in them, 1164 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    66 periodic: per frame in draws: 599 us checks, 165 shaders, 875 textures, 1169 uniforms, 3596 vertex data, 366 record, 594 indices, 716 binning list
+    67 periodic: frames to 3072: 34874 us a frame, 256 jobs; per job 18031 us of CPU work, 80 us render list, 62 us cache, 196 us render wait; 0 textures renamed; 67319212 bytes of GPU memory
+    68 periodic: per frame 465 draws, 9899 us in them, 1269 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    69 periodic: per frame in draws: 766 us checks, 214 shaders, 901 textures, 1535 uniforms, 4420 vertex data, 470 record, 744 indices, 834 binning list
+    70 periodic: frames to 3328: 38414 us a frame, 256 jobs; per job 18136 us of CPU work, 69 us render list, 63 us cache, 70 us render wait; 0 textures renamed; 68553680 bytes of GPU memory
+    71 periodic: per frame 514 draws, 9821 us in them, 1081 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    72 periodic: per frame in draws: 844 us checks, 240 shaders, 899 textures, 1542 uniforms, 3958 vertex data, 522 record, 835 indices, 908 binning list
+    73 periodic: frames to 3584: 41086 us a frame, 262 jobs; per job 19776 us of CPU work, 70 us render list, 62 us cache, 310 us render wait; 0 textures renamed; 70741696 bytes of GPU memory
+    74 periodic: per frame 477 draws, 11293 us in them, 1552 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    75 periodic: per frame in draws: 829 us checks, 213 shaders, 972 textures, 1643 uniforms, 5300 vertex data, 540 record, 872 indices, 871 binning list
+    76 periodic: frames to 3840: 37553 us a frame, 259 jobs; per job 17898 us of CPU work, 68 us render list, 64 us cache, 453 us render wait; 0 textures renamed; 70279336 bytes of GPU memory
+    77 periodic: per frame 453 draws, 9830 us in them, 1422 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    78 periodic: per frame in draws: 730 us checks, 214 shaders, 818 textures, 1477 uniforms, 4529 vertex data, 462 record, 732 indices, 825 binning list
+    79 periodic: frames to 4096: 36385 us a frame, 269 jobs; per job 16675 us of CPU work, 67 us render list, 63 us cache, 510 us render wait; 0 textures renamed; 71735584 bytes of GPU memory
+    80 periodic: per frame 467 draws, 9587 us in them, 1153 us in glBuffer(Sub)Data, 0 us in glTex(Sub)Image2D
+    81 periodic: per frame in draws: 777 us checks, 205 shaders, 881 textures, 1445 uniforms, 4164 vertex data, 484 record, 722 indices, 852 binning list
+    82 aglDestroyContext: context 0x08DAB64C: freeing
+    83 device: context freed, 0 bytes of GPU memory still in use
+    84 aglDestroyContext: context 0x08DAB64C (4354 frames, 0 dropped, 0 binning blocks added)
+    85 job: 51 jobs chained behind a running render (0 of them waited for an older one first)
+    86 timing: 4354 jobs, each on average: 9389 us of CPU work before its flush, 323 us waiting for binning, 305 us for the render
+    87 timing: and in each flush 70 us building the render list, 64 us for the CPU cache before the GPU, 3 us after
+    88 timing: 4302 swaps, 34721 us from one to the next on average, 1 us of it presenting
+    89 timing: per frame 240 draws, 5050 us in them; in all 2630 ms in glBuffer(Sub)Data, 47 ms in glTex(Sub)Image2D
+    90 timing: per frame in draws: 400 us checks, 110 shaders, 506 textures, 782 uniforms, 2111 vertex data, 251 record, 411 indices, 449 binning list
+    91 timing: per draw 40 uniform stream words, 22 bytes of vertex data, 175 indices

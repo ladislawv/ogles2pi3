@@ -84,6 +84,24 @@ extern "C" {
 #define OGLES2_CCT_PISTORM_SWAP_BEHAVIOR    (OGLES2_CCT_PISTORM_MIN + 7)
 #define OGLES2_SWAP_PRESERVED               0x3094 /* EGL_BUFFER_PRESERVED */
 #define OGLES2_SWAP_DESTROYED               0x3095 /* EGL_BUFFER_DESTROYED */
+/* ULONG (aglCreateContext2 only): screen buffers on a screen ogles2 opens
+ * itself (OGLES2_CCT_MODEID), or for a window that is all of its private
+ * screen (SDL2's full screen: a borderless window at 0,0 of the screen's
+ * size, on a screen that is not public; the program must destroy the
+ * context before it closes the screen): 1 (the default) renders into the screen's own
+ * bitmap, as before; 2 or 3 render into a hidden buffer that
+ * ChangeScreenBuffer shows at the display's refresh, so the picture never
+ * tears and the frame rate is at most the refresh rate (OGLES2_CCT_VSYNC
+ * makes no difference then). Measured with VideoCore.card 2.0 (its vertical
+ * blank interrupt; older cards busy-wait each flip): 3 buffers run at the
+ * refresh rate, 2 at half of it; each picture is shown about two refreshes
+ * after its aglSwapBuffers. Each buffer is a screen-sized bitmap (8 MB at
+ * 1920x1080). Without the tag, the environment variable OGLES2/Buffers
+ * (1, 2 or 3) decides. Ignored, with a line in the log, in any other
+ * window, an application's bitmap or when the buffers cannot be had (one buffer
+ * then). Any other value fails aglCreateContext2 with OGLES2_CCE_BAD_TAGS.
+ * Libraries up to 1.4-beta4 ignore the tag. */
+#define OGLES2_CCT_PISTORM_BUFFERS          (OGLES2_CCT_PISTORM_MIN + 8)
 
 /* Error codes written to aglCreateContext2's *errcode. */
 #define OGLES2_CCE_OK              0

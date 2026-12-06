@@ -20,13 +20,26 @@ static BOOL has_surface(struct OGLES2Context *ctx)
 void ogles2_aglSwapBuffers(struct OGLES2Context *ctx)
 {
     ULONG t0, t1;
+    BOOL flip;
     if (!has_surface(ctx))
         return;
-    /* Vsync on a screen of our own, or the one a window is all of: the
-     * frame goes out at the refresh (display.c). */
-    if (ctx->display.vsync && (ctx->display.own_screen || ctx->display.direct))
+    /* Screen buffers (OGLES2_CCT_PISTORM_BUFFERS, display.c): the frame
+     * goes to the flip task, which waits for its render and shows it with
+     * ChangeScreenBuffer at the refresh (its own wait: no other), while
+     * this task builds the next frame. The render waited for here where
+     * the task cannot ask whether it is done (VC4), for a preserved colour
+     * (the next frame copies the picture), and without the task (the
+     * flip made here). Else vsync on a screen of our own, or the one a
+     * window is all of: the frame goes out at the refresh (display.c). */
+    flip = ctx->display.nbuf > 1;
+    if (!flip && ctx->display.vsync && (ctx->display.own_screen || ctx->display.direct))
         ogles2_display_wait_refresh(&ctx->display);
     ogles2_job_flush(ctx, TRUE);
+    if (flip) {
+        if (ctx->swap_preserve || !ogles2_backend->render_done || !ogles2_display_flips_on_task(&ctx->display))
+            ogles2_job_finish(ctx);
+        ogles2_display_flip(&ctx->display, ctx->swap_preserve, ctx->pend, ctx->pend_frame);
+    }
     /* EGL_BUFFER_DESTROYED (context.c, swap_preserve): the next frame's
      * first job of the default framebuffer does not load the colour, as
      * after glDiscardFramebufferEXT(GL_COLOR_EXT) with no job open (fbo.c).
@@ -321,24 +334,33 @@ static void set_window(struct OGLES2Context *ctx, struct Window *w)
         return;
     ogles2_job_flush(ctx, TRUE);
     ogles2_job_finish(ctx);
+    /* Screen buffers: taken down first (the screen's own bitmap on display
+     * again), made again on whatever display the context ends with. */
+    ogles2_display_buffers_off(&ctx->display);
     old = ctx->display;
-    if (!ogles2_display_set_window(&ctx->display, w))
+    if (!ogles2_display_set_window(&ctx->display, w)) {
+        ogles2_display_buffers_on(&ctx->display);
         return;
+    }
     if (ctx->display.window == old.window && ctx->display.bitmap == old.bitmap &&
-        ctx->display.width == old.width && ctx->display.height == old.height)
+        ctx->display.width == old.width && ctx->display.height == old.height) {
+        ogles2_display_buffers_on(&ctx->display);
         return; /* the same window at the same size (a screen's bitmap, unlike
                  * an offscreen one, can be the same for another window) */
+    }
     if (ctx->display.width != old.width || ctx->display.height != old.height) {
         ogles2_job_free(ctx); /* the depth/stencil save is the old size */
         if (!ogles2_device_context_resize(ctx->v3d, ctx->display.width, ctx->display.height)) {
             ogles2_display_drop(&ctx->display); /* the new bitmap; the old display stays */
             ctx->display = old;
+            ogles2_display_buffers_on(&ctx->display);
             return;
         }
         ctx->width = ctx->display.width;
         ctx->height = ctx->display.height;
     }
     ogles2_display_drop(&old);
+    ogles2_display_buffers_on(&ctx->display);
     ogles2_fb_update(ctx);
     ogles2_log("aglSetParams2: window 0x%08lx, %ldx%ld%s", (ULONG)w, ctx->width, ctx->height,
                (ULONG)(ctx->display.direct ? ", all of its screen (no copy)" : ""));
@@ -380,6 +402,11 @@ void ogles2_aglSetParams2(struct OGLES2Context *ctx, struct TagItem *tags)
             } else {
                 ogles2_log("aglSetParams2: OGLES2_CCT_PISTORM_SWAP_BEHAVIOR 0x%08lx ignored", t->ti_Data);
             }
+            break;
+        case OGLES2_CCT_PISTORM_BUFFERS:
+            ogles2_log("aglSetParams2: OGLES2_CCT_PISTORM_BUFFERS only at aglCreateContext2: ignored (%ld "
+                       "buffers stay)",
+                       (ULONG)(ctx->display.nbuf > 1 ? ctx->display.nbuf : 1));
             break;
         default:
             /* Retargeting and resizing come later in M1. */

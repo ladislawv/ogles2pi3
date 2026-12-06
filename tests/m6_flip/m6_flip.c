@@ -9,6 +9,7 @@
  *   3 two screen buffers, ChangeScreenBuffer, waiting for the safe message
  *     before drawing into the hidden one
  *   4 the same, waiting for the displayed message too (one flip a refresh)
+ *   7 (only when asked for) three screen buffers, ChangeScreenBuffer
  * Watch for a broken (torn) bar and for jerky motion; the frame rates are
  * printed. The bar is drawn with FillPixelArray (cybergraphics), as a frame
  * the GPU stores lands in the same bitmap.
@@ -249,8 +250,9 @@ static void flip(struct Screen *s, int wait_disp, int way, const char *name)
     struct ScreenBuffer *sb[2];
     struct MsgPort *safe_port = CreateMsgPort(), *disp_port = CreateMsgPort();
     struct RastPort rp[2];
-    BOOL safe = TRUE, disp = TRUE;
-    ULONG t0, t, frames = 0, refused = 0, last_safe = 0, last_disp = 0, at, csb_sum = 0, csb_max = 0;
+    struct counter c;
+    BOOL safe = TRUE, disp = TRUE, counting;
+    ULONG t0, t, frames = 0, refused = 0, last_safe = 0, last_disp = 0, at, csb_sum = 0, csb_max = 0, idle;
     int cur = 1, i, x, old[2] = {-1, -1}, n_safe = 0, n_disp = 0;
     announce(s, way);
     sb[0] = AllocScreenBuffer(s, 0, SB_SCREEN_BITMAP);
@@ -267,6 +269,9 @@ static void flip(struct Screen *s, int wait_disp, int way, const char *name)
         rp[i].BitMap = sb[i]->sb_BitMap;
         page(&rp[i], way);
     }
+    /* What the flips leave idle: whether ChangeScreenBuffer and the
+     * messages sleep or spin (VideoCore.card 2.0's interrupt, plan 7.2). */
+    counting = counter_start(&c);
     t0 = now_us();
     while ((t = now_us() - t0) < (ULONG)seconds * 1000000UL) {
         if (!safe) {
@@ -304,8 +309,12 @@ static void flip(struct Screen *s, int wait_disp, int way, const char *name)
             refused++;
         }
     }
-    printf("%s: %lu frames in %d s, %lu fps, %lu flips refused\n", name, (unsigned long)frames, seconds,
+    idle = counting ? counter_stop(&c) : 0;
+    printf("%s: %lu frames in %d s, %lu fps, %lu flips refused", name, (unsigned long)frames, seconds,
            (unsigned long)(frames / seconds), (unsigned long)refused);
+    if (counting)
+        printf("; the counter %lu rounds (left idle)", (unsigned long)idle);
+    printf("\n");
     printf("  ChangeScreenBuffer itself: %lu us on average, %lu at most\n",
            (unsigned long)(frames + refused ? csb_sum / (frames + refused) : 0), (unsigned long)csb_max);
     report("between safe messages", iv_safe, n_safe);
@@ -327,6 +336,112 @@ out:
         DeleteMsgPort(safe_port);
     if (disp_port)
         DeleteMsgPort(disp_port);
+}
+
+/* Way 7: three screen buffers (plan 7.2, VideoCore.card 2.0: a flip lands a
+ * refresh after ChangeScreenBuffer returns, so two buffers give 30 fps).
+ * Flip k's safe message frees the buffer flip k replaced, so buffer b may
+ * be drawn into once the flip of the buffer after it (b + 1) has sent its
+ * safe message; a buffer's own messages are back before it is flipped
+ * again. Both messages of all three come to one port and are told apart by
+ * address. Prints the displayed messages' spacing: the real display rate. */
+static void flip3(struct Screen *s, int way, const char *name)
+{
+    struct ScreenBuffer *sb[3] = {0, 0, 0};
+    struct MsgPort *port = CreateMsgPort();
+    struct RastPort rp[3];
+    struct counter c;
+    BOOL pend_safe[3] = {FALSE, FALSE, FALSE}, pend_disp[3] = {FALSE, FALSE, FALSE}, counting;
+    ULONG t0, frames = 0, refused = 0, last_safe = 0, last_disp = 0, at, csb_sum = 0, csb_max = 0, idle,
+          waited = 0;
+    int cur = 1, i, k, x, old[3] = {-1, -1, -1}, n_safe = 0, n_disp = 0;
+    announce(s, way);
+    sb[0] = AllocScreenBuffer(s, 0, SB_SCREEN_BITMAP);
+    sb[1] = AllocScreenBuffer(s, 0, SB_COPY_BITMAP);
+    sb[2] = AllocScreenBuffer(s, 0, SB_COPY_BITMAP);
+    if (!port || !sb[0] || !sb[1] || !sb[2]) {
+        printf("%s: FAIL, no screen buffers (%s)\n", name, port ? "AllocScreenBuffer" : "CreateMsgPort");
+        goto out;
+    }
+    for (i = 0; i < 3; i++) {
+        sb[i]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort = port;
+        sb[i]->sb_DBufInfo->dbi_DispMessage.mn_ReplyPort = port;
+        InitRastPort(&rp[i]);
+        rp[i].BitMap = sb[i]->sb_BitMap;
+        page(&rp[i], way);
+    }
+    counting = counter_start(&c);
+    t0 = now_us();
+    while (now_us() - t0 < (ULONG)seconds * 1000000UL) {
+        int need = (cur + 1) % 3; /* its flip frees cur */
+        /* Wait until cur is free and cur's own messages are back. */
+        at = now_us();
+        while (pend_safe[need] || pend_safe[cur] || pend_disp[cur]) {
+            struct Message *m;
+            while (!(m = GetMsg(port)))
+                Wait(1UL << port->mp_SigBit);
+            for (k = 0; k < 3; k++) {
+                ULONG when = now_us();
+                if (m == &sb[k]->sb_DBufInfo->dbi_SafeMessage) {
+                    pend_safe[k] = FALSE;
+                    if (last_safe && n_safe < MAX_IV)
+                        iv_safe[n_safe++] = when - last_safe;
+                    last_safe = when;
+                } else if (m == &sb[k]->sb_DBufInfo->dbi_DispMessage) {
+                    pend_disp[k] = FALSE;
+                    if (last_disp && n_disp < MAX_IV)
+                        iv_disp[n_disp++] = when - last_disp;
+                    last_disp = when;
+                }
+            }
+        }
+        waited += now_us() - at;
+        x = bar_x(now_us() - t0);
+        bar(&rp[cur], old[cur], x);
+        old[cur] = x;
+        at = now_us();
+        i = ChangeScreenBuffer(s, sb[cur]) != 0;
+        at = now_us() - at;
+        csb_sum += at;
+        if (at > csb_max)
+            csb_max = at;
+        if (i) {
+            pend_safe[cur] = pend_disp[cur] = TRUE;
+            cur = (cur + 1) % 3;
+            frames++;
+        } else {
+            refused++;
+        }
+    }
+    idle = counting ? counter_stop(&c) : 0;
+    printf("%s: %lu frames in %d s, %lu fps, %lu flips refused", name, (unsigned long)frames, seconds,
+           (unsigned long)(frames / seconds), (unsigned long)refused);
+    if (counting)
+        printf("; the counter %lu rounds (left idle)", (unsigned long)idle);
+    printf("\n");
+    printf("  ChangeScreenBuffer itself: %lu us on average, %lu at most; waiting for messages %lu us a frame\n",
+           (unsigned long)(frames + refused ? csb_sum / (frames + refused) : 0), (unsigned long)csb_max,
+           (unsigned long)(frames ? waited / frames : 0));
+    report("between safe messages", iv_safe, n_safe);
+    report("between displayed messages", iv_disp, n_disp);
+    /* Every message back before the buffers go. */
+    while (pend_safe[0] || pend_safe[1] || pend_safe[2] || pend_disp[0] || pend_disp[1] || pend_disp[2]) {
+        struct Message *m;
+        while (!(m = GetMsg(port)))
+            Wait(1UL << port->mp_SigBit);
+        for (k = 0; k < 3; k++) {
+            if (m == &sb[k]->sb_DBufInfo->dbi_SafeMessage)
+                pend_safe[k] = FALSE;
+            else if (m == &sb[k]->sb_DBufInfo->dbi_DispMessage)
+                pend_disp[k] = FALSE;
+        }
+    }
+out:
+    for (i = 2; i >= 0; i--)
+        if (sb[i])
+            FreeScreenBuffer(s, sb[i]);
+    if (port)
+        DeleteMsgPort(port);
 }
 
 /* Ways 8 and 9: panning instead of ChangeScreenBuffer, which busy-waits for
@@ -440,6 +555,8 @@ int main(int argc, char **argv)
         flip(s, 0, 3, "3 ChangeScreenBuffer, safe message");
     if (wanted(ways, 4))
         flip(s, 1, 4, "4 ChangeScreenBuffer, safe and displayed messages");
+    if (ways && wanted(ways, 7))
+        flip3(s, 7, "7 three screen buffers, ChangeScreenBuffer");
     CloseScreen(s);
     if (ways && wanted(ways, 8))
         pan(mode, 2, 8);
