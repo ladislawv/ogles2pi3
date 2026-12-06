@@ -489,6 +489,16 @@ struct OGLES2Display
     UBYTE fl_next, fl_flipped;
     ULONG fl_next_base, fl_next_bprow, fl_spared;
     BOOL sb_unlocked;               /* "locked" by that address, no lock held */
+    /* ENV:OGLES2/Buffers auto (display.c): one buffer until the renders of
+     * the screen take too long for it, then three. au_on: one buffer, every
+     * fourth frame's render looked at by the flip task au_limit us after its
+     * start; the last eight looks (a bit set: still running), all looks and
+     * those still running. */
+    BOOL sb_auto, au_on;
+    UBYTE au_count;
+    volatile UBYTE au_seen;
+    ULONG au_limit;
+    volatile ULONG au_looks, au_over;
     double fl_render_us, fl_call_us;
 };
 
@@ -728,6 +738,8 @@ void ogles2_display_ready(struct OGLES2Display *d, BOOL need_picture);
  * its private screen). The job finished, nothing locked. */
 void ogles2_display_buffers_off(struct OGLES2Display *d);
 void ogles2_display_buffers_on(struct OGLES2Display *d);
+BOOL ogles2_display_auto_look(struct OGLES2Display *d, BOOL running, UBYTE frame);
+void ogles2_display_auto_switch(struct OGLES2Display *d, BOOL preserve);
 /* glReadPixels: w x h pixels from (x, y) (GL's origin, the bottom-left),
  * clipped by the caller, as RGBA bytes, bottom row first, `stride` apart. */
 void ogles2_display_read(struct OGLES2Display *d, UWORD x, UWORD y, UWORD w, UWORD h, UBYTE *dst,

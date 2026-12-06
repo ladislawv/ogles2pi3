@@ -13,13 +13,20 @@
  * squares in rows of eight). Then checks of the screen buffers, with PASS
  * and FAIL lines: a preserved colour kept through every buffer
  * (glReadPixels), and OGLES2_CCT_PISTORM_BUFFERS 4 refused.
- *   usage: m6_vsync [WAYS]   (WAYS: "5678", "9", "10" or "all", the default)
+ *  11 ENV:OGLES2/Buffers auto (the variable put back after), vsync off:
+ *    light frames on one buffer, far over the refresh rate; 64 heavy ones
+ *    (over a refresh each), in which the library goes to three buffers;
+ *    light ones again, now held to the refresh. PASS and FAIL lines, also
+ *    for a preserved colour kept through the switch. Pi 4 with
+ *    VideoCore.card 2.0: elsewhere auto keeps one buffer.
+ *   usage: m6_vsync [WAYS]   (WAYS: "5678", "9", "10", "11" or "all", the default)
  */
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <exec/types.h>
 #include <devices/timer.h>
+#include <dos/var.h>
 #include <graphics/displayinfo.h>
 #include <cybergraphx/cybergraphics.h>
 #include <proto/exec.h>
@@ -204,6 +211,80 @@ static void preserved_check(ULONG mode)
     aglDestroyContext(ctx);
 }
 
+static ULONG light_fps(int way, int seconds)
+{
+    ULONG t0 = now_us(), t, n = 0;
+    while ((t = now_us() - t0) < (ULONG)seconds * 1000000UL) {
+        frame(way, (int)((unsigned long long)t * SPEED / 1000000UL % (W - BAR)));
+        n++;
+    }
+    return n / seconds;
+}
+
+/* Way 11. The heavy frames: a white square more each time without clearing,
+ * then full-screen quads blended at alpha 0, which change nothing. */
+#define HEAVY 64
+#define QUADS 200
+static void auto_check(ULONG mode)
+{
+    static const GLfloat full[12] = {-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0};
+    char old[16], msg[128];
+    LONG had = GetVar((STRPTR) "OGLES2/Buffers", (STRPTR)old, sizeof(old), GVF_GLOBAL_ONLY);
+    ULONG err = 0, one, three, t0;
+    UBYTE px[4];
+    void *ctx;
+    int k, q, bad = 0;
+    SetVar((STRPTR) "OGLES2/Buffers", (STRPTR) "auto", 4, GVF_GLOBAL_ONLY);
+    ctx = aglCreateContextTags2(&err, OGLES2_CCT_MODEID, mode, OGLES2_CCT_PISTORM_SWAP_BEHAVIOR,
+                                OGLES2_SWAP_PRESERVED, TAG_DONE);
+    if (had >= 0)
+        SetVar((STRPTR) "OGLES2/Buffers", (STRPTR)old, had, GVF_GLOBAL_ONLY);
+    else
+        DeleteVar((STRPTR) "OGLES2/Buffers", GVF_GLOBAL_ONLY);
+    if (!ctx) {
+        sprintf(msg, "auto: the context (error %lu)", (unsigned long)err);
+        check(FALSE, msg);
+        return;
+    }
+    aglMakeCurrent(ctx);
+    smooth = link(smooth_vs, smooth_fs);
+    glUseProgram(smooth);
+    glUniformMatrix4fv(glGetUniformLocation(smooth, "u_mvp"), 1, GL_FALSE, identity);
+    glViewport(0, 0, W, H);
+    one = light_fps(11, 3);
+    glClearColor(1, 0, 0, 1);
+    glClear(GL_COLOR_BUFFER_BIT);
+    aglSwapBuffers();
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    t0 = now_us();
+    for (k = 0; k < HEAVY; k++) {
+        rect(20 + (k % 16) * 38, 120 + (k / 16) * 60, 20, 20);
+        glEnable(GL_BLEND);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, full);
+        glVertexAttrib4f(1, 0, 1, 0, 0);
+        for (q = 0; q < QUADS; q++)
+            glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+        glDisable(GL_BLEND);
+        aglSwapBuffers();
+    }
+    t0 = now_us() - t0;
+    for (k = 0; k < HEAVY; k++) {
+        glReadPixels(20 + (k % 16) * 38 + 10, H - (120 + (k / 16) * 60 + 10), 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+        if (px[0] < 200 || px[1] < 200 || px[2] < 200)
+            bad++;
+    }
+    glReadPixels(10, H - 440, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    sprintf(msg, "auto, preserved: %d squares kept through the switch (%d missing), red around (%u,%u,%u)", HEAVY, bad,
+            (unsigned)px[0], (unsigned)px[1], (unsigned)px[2]);
+    check(!bad && px[0] > 200 && px[1] < 50 && px[2] < 50, msg);
+    three = light_fps(11, 3);
+    sprintf(msg, "auto: light frames %lu fps (one buffer), heavy ones %lu us each, light ones after them %lu fps "
+            "(three: the refresh rate)", (unsigned long)one, (unsigned long)(t0 / HEAVY), (unsigned long)three);
+    check(one > 200 && three <= 100, msg);
+    glDeleteProgram(smooth);
+    aglDestroyContext(ctx);
+}
+
 static BOOL wanted(const char *ways, const char *w)
 {
     return !ways || !strcmp(ways, "all") || strstr(ways, w) != 0;
@@ -263,6 +344,8 @@ int main(int argc, char **argv)
             aglDestroyContext(bad);
         preserved_check(mode);
     }
+    if (wanted(ways, "11"))
+        auto_check(mode);
     CloseDevice(&treq.tr_node);
     OGLES2Close();
     CloseLibrary(CyberGfxBase);

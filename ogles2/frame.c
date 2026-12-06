@@ -48,6 +48,10 @@ void ogles2_aglSwapBuffers(struct OGLES2Context *ctx)
     if (!ctx->swap_preserve)
         ctx->default_discarded |= OGLES2_DISCARD_COLOR;
     ogles2_display_wait_done(&ctx->display);
+    if (ctx->display.au_on && ogles2_display_auto_look(&ctx->display, ctx->pend && !ctx->pend_fb, ctx->pend_frame)) {
+        ogles2_job_finish(ctx); /* the picture whole, then three buffers from the next frame on */
+        ogles2_display_auto_switch(&ctx->display, ctx->swap_preserve);
+    }
     t0 = ogles2_clock_us();
     ogles2_display_present(&ctx->display);
     t1 = ogles2_clock_us();
