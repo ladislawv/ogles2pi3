@@ -655,14 +655,14 @@ void ogles2_display_set_vsync(struct OGLES2Display *d, BOOL on)
  * On a screen of our own, two or three bitmaps from AllocScreenBuffer: the
  * GPU renders into a hidden one, which ChangeScreenBuffer shows once its
  * render is done (RKRM's protocol), and the next frame goes into the next
- * buffer once the flip that replaced it has sent its safe message.
+ * buffer once the flip that replaced it has sent its safe message, or is
+ * seen on display before that (flip_shown).
  * Measured with VideoCore.card 2.0 (m6_flip ways 3, 4, 7, m6_fliptime):
  * ChangeScreenBuffer sleeps to the next blank, where the new picture
- * starts, and its messages come a blank later, so two buffers give half
- * the refresh rate and three the whole of it, without tearing; with the
- * card patched (dev/videocore-card) they come at that first blank and two
- * give the whole rate too. With older cards each call busy-waits a
- * refresh (M6 run 9).
+ * starts, and its messages come a blank later (with the card patched,
+ * dev/videocore-card, at that first blank): waited for, two buffers gave
+ * half the refresh rate, so flip_shown looks at the HVS. With older cards
+ * each call busy-waits a refresh (M6 run 9).
  *
  * The flip task: that sleep on the program's task, after a wait for the
  * frame's render, halved Doom 3's frame rate (the CPU's frame, the GPU's
@@ -723,8 +723,10 @@ static void sb_collect(struct OGLES2Display *d)
     int k;
     while ((m = GetMsg(d->sb_port)) != 0)
         for (k = 0; k < d->nbuf; k++) {
-            if (m == &d->sb[k]->sb_DBufInfo->dbi_SafeMessage)
-                d->sb_pend_safe[k] = FALSE;
+            if (m == &d->fl_shown[k])
+                d->sb_pend_show[k] = FALSE;
+            else if (m == &d->sb[k]->sb_DBufInfo->dbi_SafeMessage)
+                d->sb_pend_safe[k] = d->sb_pend_show[k] = FALSE;
             else if (m == &d->sb[k]->sb_DBufInfo->dbi_DispMessage)
                 d->sb_pend_disp[k] = FALSE;
         }
@@ -837,6 +839,48 @@ static void flip_sleep(struct timerequest *tr, ULONG us)
     DoIO((struct IORequest *)tr);
 }
 
+/* Is buffer b on display? The plane's pointer word in the HVS's display list
+ * (VideoCore.card's SetPanning writes it at once) is b's address, and the
+ * word after it, where the HVS reads now, lies inside b: the HVS took the
+ * pointer, as it does at the start of a frame, and is done with the buffer
+ * before. The list is the one the HVS's channel 1 runs, the screen's plane
+ * first in it, its pointer the sixth word (unscaled) or the seventh. Pi 4
+ * only. Not found there (another card, another layout): FALSE. */
+#define HVS_LIST ((volatile ULONG *)0xF2404000)
+static BOOL hvs_shows(struct OGLES2Display *d, int b)
+{
+    ULONG head = hvs_le(HVS_REG(0x24)) & 0xfff, base = d->fl_base[b] & 0x3fffffff, i;
+    for (i = head + 5; i <= head + 6 && i < 4095; i++)
+        if (hvs_le(HVS_LIST[i]) == (0xC0000000UL | base)) {
+            ULONG at = hvs_le(HVS_LIST[i + 1]) & 0x3fffffff;
+            return at > base && at < base + d->fl_next_bprow * d->height;
+        }
+    return FALSE;
+}
+
+/* After b's flip: the buffer before it free for the program at once, if the
+ * HVS shows b. rtg.library sends the safe message only at the blank after the
+ * one the call returned at: with renders near a refresh two frames then took
+ * three refreshes (Doom 3: 40 fps, 60 with VideoCore.card patched to send it
+ * sooner, dev/videocore-card; 2026-12-06). Not seen at once, again twice,
+ * half a millisecond apart (the HVS starts its frame a little after the
+ * blank's interrupt); then the safe message decides, as before. */
+static void flip_shown(struct OGLES2Display *d, struct timerequest *tr, int b)
+{
+    int tries;
+    if (d->vs_state <= 0 || !d->fl_base[b])
+        return;
+    for (tries = 0; !hvs_shows(d, b); tries++) {
+        if (tries >= 2) {
+            d->fl_not_early++;
+            return;
+        }
+        flip_sleep(tr, 500);
+    }
+    d->fl_early++;
+    PutMsg(d->sb_port, &d->fl_shown[b]);
+}
+
 /* ChangeScreenBuffer on the flip task. rtg.library keeps its lock while the
  * call sleeps to the blank, and LockBitMap on the program's task waited for
  * it: 5.6 ms a lock in Doom 3 (2026-12-05). So the next buffer's address is
@@ -857,6 +901,7 @@ static BOOL flip_call(struct OGLES2Display *d, int b)
         else
             base = 0;
     }
+    d->fl_base[next] = base; /* for next's own flip: flip_shown */
     Forbid();
     d->fl_next = (UBYTE)next;
     d->fl_next_base = base;
@@ -920,6 +965,7 @@ static void flip_one(struct OGLES2Display *d, struct timerequest *tr, int b, UBY
         }
         flip_sleep(tr, 1000); /* an earlier flip still under way */
     }
+    flip_shown(d, tr, b);
 }
 
 /* One look at a render, for ENV:OGLES2/Buffers auto: is it still running
@@ -1106,6 +1152,11 @@ static void close_buffers(struct OGLES2Display *d)
     trace_n = 0;
     trace_flips = 0;
 #endif
+    if (d->fl_early || d->fl_not_early)
+        ogles2_log("display: %lu flips seen on display by the HVS, the buffer before free at once; %lu not seen (the "
+                   "safe message waited for)",
+                   d->fl_early, d->fl_not_early);
+    d->fl_early = d->fl_not_early = 0;
     if (d->sb_locks)
         ogles2_log("display: %lu locks of a screen buffer, %lu us on average, %lu more spared during a flip; %lu "
                    "moves by rtg.library",
@@ -1118,7 +1169,8 @@ static void close_buffers(struct OGLES2Display *d)
     d->sb_port = 0;
     for (k = 0; k < 3; k++) {
         d->sb[k] = 0;
-        d->sb_pend_safe[k] = d->sb_pend_disp[k] = FALSE;
+        d->sb_pend_safe[k] = d->sb_pend_disp[k] = d->sb_pend_show[k] = FALSE;
+        d->fl_base[k] = 0;
     }
     d->nbuf = 0;
     d->sb_flips = d->sb_refused = d->sb_skipped = d->sb_waits = d->sb_copies = 0;
@@ -1206,7 +1258,7 @@ void ogles2_display_flip(struct OGLES2Display *d, BOOL preserve, BOOL wait, UBYT
         while (d->fl_count >= 4) /* not with three buffers: ogles2_display_ready waits first */
             if (!sleep_us(1000))
                 Delay(1);
-        d->sb_pend_safe[b] = d->sb_pend_disp[b] = TRUE;
+        d->sb_pend_safe[b] = d->sb_pend_disp[b] = d->sb_pend_show[b] = TRUE;
         Forbid();
         k = (d->fl_head + d->fl_count) & 3;
         d->fl_buf[k] = (UBYTE)b;
@@ -1228,7 +1280,7 @@ void ogles2_display_flip(struct OGLES2Display *d, BOOL preserve, BOOL wait, UBYT
             d->sb_refused++; /* this frame not shown; the next goes into the same buffer */
             return;
         }
-        d->sb_pend_safe[b] = d->sb_pend_disp[b] = TRUE;
+        d->sb_pend_safe[b] = d->sb_pend_disp[b] = d->sb_pend_show[b] = TRUE;
         d->sb_shown = (UBYTE)b;
     }
     d->sb_flips++;
@@ -1251,11 +1303,11 @@ void ogles2_display_ready(struct OGLES2Display *d, BOOL need_picture)
     b = d->sb_cur;
     after = (b + 1) % d->nbuf;
     sb_collect(d);
-    if (d->sb_pend_safe[after] || d->sb_pend_safe[b] || d->sb_pend_disp[b]) {
+    if (d->sb_pend_show[after] || d->sb_pend_safe[b] || d->sb_pend_disp[b]) {
         ULONG t0 = ogles2_clock_us();
-        ogles2_flip_trace('r', b * 8 + (d->sb_pend_safe[after] ? 1 : 0) + (d->sb_pend_safe[b] ? 2 : 0) +
+        ogles2_flip_trace('r', b * 8 + (d->sb_pend_show[after] ? 1 : 0) + (d->sb_pend_safe[b] ? 2 : 0) +
                                    (d->sb_pend_disp[b] ? 4 : 0));
-        while (d->sb_pend_safe[after] || d->sb_pend_safe[b] || d->sb_pend_disp[b]) {
+        while (d->sb_pend_show[after] || d->sb_pend_safe[b] || d->sb_pend_disp[b]) {
             sb_wait_reply(d);
             sb_collect(d);
         }
@@ -1295,6 +1347,8 @@ static BOOL make_buffers(struct OGLES2Display *d)
         ogles2_log("display: %ld screen buffers not to be had: one buffer", (ULONG)d->sb_want);
         return FALSE;
     }
+    if (!d->vs_state)
+        hvs_probe(d); /* is the HVS there: flip_shown */
     flip_task_start(d);
     ogles2_log("display: %ld screen buffers flipped by ChangeScreenBuffer on %s, %s: no tearing, at most the "
                "refresh rate (vsync is the flips')",

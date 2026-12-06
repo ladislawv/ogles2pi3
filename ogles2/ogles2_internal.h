@@ -489,6 +489,15 @@ struct OGLES2Display
     UBYTE fl_next, fl_flipped;
     ULONG fl_next_base, fl_next_bprow, fl_spared;
     BOOL sb_unlocked;               /* "locked" by that address, no lock held */
+    /* The buffer a flip replaced, free as soon as the HVS reads the new one
+     * (display.c, flip_shown): for each buffer its flip not known to be on
+     * display yet (the safe message ends it too); the flip task's message
+     * that it is; the buffers' addresses as the task last saw them; how often
+     * it could tell, and not. */
+    BOOL sb_pend_show[3];
+    struct Message fl_shown[3];
+    ULONG fl_base[3];
+    ULONG fl_early, fl_not_early;
     /* ENV:OGLES2/Buffers auto (display.c): one buffer until the renders of
      * the screen take too long for it, then three. au_on: one buffer, every
      * fourth frame's render looked at by the flip task au_limit us after its

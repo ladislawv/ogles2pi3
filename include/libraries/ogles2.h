@@ -93,9 +93,9 @@ extern "C" {
  * ChangeScreenBuffer shows at the display's refresh, so the picture never
  * tears and the frame rate is at most the refresh rate (OGLES2_CCT_VSYNC
  * makes no difference then). Measured with VideoCore.card 2.0 (its vertical
- * blank interrupt; older cards busy-wait each flip): 3 buffers run at the
- * refresh rate, 2 at half of it, or less when the GPU needs longer than a
- * refresh for a picture. Each buffer is a screen-sized bitmap (8 MB at
+ * blank interrupt; older cards busy-wait each flip) on the Pi 4: both reach
+ * the refresh rate, but with 2 a picture that takes the GPU longer than a
+ * refresh halves it. Each buffer is a screen-sized bitmap (8 MB at
  * 1920x1080). Without the tag, the environment variable OGLES2/Buffers
  * (1, 2, 3, or auto: 1, then 3 once the renders are long) decides.
  * Ignored, with a line in the log, in any other window, an application's

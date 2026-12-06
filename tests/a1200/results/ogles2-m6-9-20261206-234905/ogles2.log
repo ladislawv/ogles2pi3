@@ -1,0 +1,145 @@
+    82 close (count 1)
+    83 close (count 0)
+    84 open (count 1)
+    85 display: render bitmap at 0x36384000, 2560 bytes a row: NOT in memory the GPU reaches
+    86 display: fullscreen, 640x480, BGRA
+    87 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR)
+    88 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+    89 aglCreateContext2: context 0x08D3F444, 640x480
+    90 compiler: started (0 s)
+    91 compiler: shader compiled in 1340 ms
+    92 compiler: shader compiled in 40 ms
+    93 compiler: program compiled in 280 ms, T:b5dddc8cd309fdea4d334b4b.v3dp
+    94 glLinkProgram: T:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+    95 vsync: the HVS's frame counter, a refresh of 16667 us, 1080 lines
+    96 aglDestroyContext: context 0x08D3F444: freeing
+    97 device: context freed, 0 bytes of GPU memory still in use
+    98 vsync: 419 waits on the HVS's frame counter; 0 went at once (a refresh had begun), 0 slept through a refresh (woken at line 0 at most), 0 returned past the vertical blank (at most line 0)
+    99 aglDestroyContext: context 0x08D3F444 (36324 frames, 0 dropped, 0 binning blocks added)
+   100 timing: 36324 jobs, each on average: 368 us of CPU work before its flush, 19 us waiting for binning, 2 us for the render
+   101 timing: and in each flush 57 us building the render list, 46 us for the CPU cache before the GPU, 1 us after
+   102 timing: 36324 swaps, 578 us from one to the next on average, 2 us of it presenting
+   103 timing: per frame 6 draws, 124 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   104 display: render bitmap at 0x36384000, 2560 bytes a row: NOT in memory the GPU reaches
+   105 display: fullscreen, 640x480, BGRA
+   106 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR)
+   107 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   108 aglCreateContext2: context 0x08D65FB4, 640x480
+   109 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   110 vsync: the HVS's frame counter, a refresh of 16666 us, 1080 lines
+   111 aglDestroyContext: context 0x08D65FB4: freeing
+   112 device: context freed, 0 bytes of GPU memory still in use
+   113 vsync: 419 waits on the HVS's frame counter; 0 went at once (a refresh had begun), 0 slept through a refresh (woken at line 0 at most), 0 returned past the vertical blank (at most line 0)
+   114 aglDestroyContext: context 0x08D65FB4 (419 frames, 0 dropped, 0 binning blocks added)
+   115 timing: 419 jobs, each on average: 16504 us of CPU work before its flush, 20 us waiting for binning, 2 us for the render
+   116 timing: and in each flush 61 us building the render list, 55 us for the CPU cache before the GPU, 2 us after
+   117 timing: 419 swaps, 16666 us from one to the next on average, 2 us of it presenting
+   118 timing: per frame 8 draws, 141 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   119 display: render bitmap at 0x36384000, 2560 bytes a row: NOT in memory the GPU reaches
+   120 display: 3 screen buffers asked for (OGLES2_CCT_PISTORM_BUFFERS)
+   121 display: screen buffer 1 at 0x36384000, NOT in memory the GPU reaches
+   122 display: screen buffer 2 at 0x0CBCD264
+   123 display: screen buffer 3 at 0x0CCF926C
+   124 vsync: the HVS's frame counter, a refresh of 16667 us, 1080 lines
+   125 display: 3 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   126 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   127 display: fullscreen, 640x480, BGRA
+   128 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR)
+   129 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   130 aglCreateContext2: context 0x08D65FB4, 640x480
+   131 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   132 display: screen buffer 2 moved from 0x0CBCD264 to 0x364B0000 (by rtg.library)
+   133 display: screen buffer 3 moved from 0x0CCF926C to 0x365DC000 (by rtg.library)
+   134 aglDestroyContext: context 0x08D65FB4: freeing
+   135 device: context freed, 0 bytes of GPU memory still in use
+   136 display: the flip task waited for 5 renders, 1372 us on average, in 5 sleeps (0 given up after 2 s)
+   137 display: the flip task: 424 ChangeScreenBuffer calls, 16590 us on average (asleep to the blank)
+   138 display: 424 flips of 3 screen buffers, 0 refused, 0 swaps with nothing drawn (not flipped); 421 waits for a buffer off the display, 16217 us on average; 0 pictures copied (preserved colour)
+   139 display: 420 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   140 display: 7 locks of a screen buffer, 31 us on average, 417 more spared during a flip; 2 moves by rtg.library
+   141 aglDestroyContext: context 0x08D65FB4 (424 frames, 0 dropped, 0 binning blocks added)
+   142 timing: 424 jobs, each on average: 216 us of CPU work before its flush, 19 us waiting for binning, 2 us for the render
+   143 timing: and in each flush 16158 us building the render list, 61 us for the CPU cache before the GPU, 2 us after
+   144 timing: 424 swaps, 16601 us from one to the next on average, 2 us of it presenting
+   145 timing: per frame 9 draws, 149 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   146 display: render bitmap at 0x36384000, 2560 bytes a row: NOT in memory the GPU reaches
+   147 display: 2 screen buffers asked for (OGLES2_CCT_PISTORM_BUFFERS)
+   148 display: screen buffer 1 at 0x36384000, NOT in memory the GPU reaches
+   149 display: screen buffer 2 at 0x0CBCD264
+   150 vsync: the HVS's frame counter, a refresh of 16667 us, 1080 lines
+   151 display: 2 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   152 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   153 display: fullscreen, 640x480, BGRA
+   154 aglCreateContext2: the colour destroyed by aglSwapBuffers (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR)
+   155 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   156 aglCreateContext2: context 0x08D65FB4, 640x480
+   157 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   158 display: screen buffer 2 moved from 0x0CBCD264 to 0x364B0000 (by rtg.library)
+   159 aglDestroyContext: context 0x08D65FB4: freeing
+   160 device: context freed, 0 bytes of GPU memory still in use
+   161 display: the flip task waited for 415 renders, 1386 us on average, in 415 sleeps (0 given up after 2 s)
+   162 display: the flip task: 419 ChangeScreenBuffer calls, 15010 us on average (asleep to the blank)
+   163 display: 419 flips of 2 screen buffers, 0 refused, 0 swaps with nothing drawn (not flipped); 418 waits for a buffer off the display, 16182 us on average; 0 pictures copied (preserved colour)
+   164 display: 416 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   165 display: 419 locks of a screen buffer, 3 us on average, 0 more spared during a flip; 1 moves by rtg.library
+   166 aglDestroyContext: context 0x08D65FB4 (419 frames, 0 dropped, 0 binning blocks added)
+   167 timing: 419 jobs, each on average: 198 us of CPU work before its flush, 20 us waiting for binning, 2 us for the render
+   168 timing: and in each flush 16203 us building the render list, 59 us for the CPU cache before the GPU, 2 us after
+   169 timing: 419 swaps, 16788 us from one to the next on average, 2 us of it presenting
+   170 timing: per frame 10 draws, 131 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   171 aglCreateContext2: OGLES2_CCT_PISTORM_BUFFERS 4 is not 1, 2 or 3
+   172 aglCreateContext2: failed, error 3
+   173 display: render bitmap at 0x36384000, 2560 bytes a row: NOT in memory the GPU reaches
+   174 display: 3 screen buffers asked for (OGLES2_CCT_PISTORM_BUFFERS)
+   175 display: screen buffer 1 at 0x36384000, NOT in memory the GPU reaches
+   176 display: screen buffer 2 at 0x0CBCD264
+   177 display: screen buffer 3 at 0x0CCF926C
+   178 vsync: the HVS's frame counter, a refresh of 16667 us, 1080 lines
+   179 display: 3 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   180 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   181 display: fullscreen, 640x480, BGRA
+   182 aglCreateContext2: the colour preserved by aglSwapBuffers (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR)
+   183 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   184 aglCreateContext2: context 0x08D68B14, 640x480
+   185 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   186 display: screen buffer 2 moved from 0x0CBCD264 to 0x364B0000 (by rtg.library)
+   187 display: screen buffer 3 moved from 0x0CCF926C to 0x365DC000 (by rtg.library)
+   188 aglDestroyContext: context 0x08D68B14: freeing
+   189 device: context freed, 0 bytes of GPU memory still in use
+   190 display: the flip task: 7 ChangeScreenBuffer calls, 9302 us on average (asleep to the blank)
+   191 display: 7 flips of 3 screen buffers, 0 refused, 0 swaps with nothing drawn (not flipped); 4 waits for a buffer off the display, 9364 us on average; 7 pictures copied (preserved colour)
+   192 display: 3 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   193 display: 14 locks of a screen buffer, 3 us on average, 0 more spared during a flip; 2 moves by rtg.library
+   194 aglDestroyContext: context 0x08D68B14 (7 frames, 0 dropped, 0 binning blocks added)
+   195 timing: 7 jobs, each on average: 96 us of CPU work before its flush, 20 us waiting for binning, 346 us for the render
+   196 timing: and in each flush 12838 us building the render list, 146 us for the CPU cache before the GPU, 2 us after
+   197 timing: 7 swaps, 16005 us from one to the next on average, 1 us of it presenting
+   198 timing: per frame 0 draws, 101 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
+   199 display: render bitmap at 0x36384000, 2560 bytes a row: NOT in memory the GPU reaches
+   200 display: one or three screen buffers, by the renders' time (ENV:OGLES2/Buffers auto)
+   201 vsync: the HVS's frame counter, a refresh of 16667 us, 1080 lines
+   202 display: fullscreen, 640x480, BGRA
+   203 aglCreateContext2: the colour preserved by aglSwapBuffers (OGLES2_CCT_PISTORM_SWAP_BEHAVIOR)
+   204 device: context pools for 640x480, D16, 18196864 bytes of GPU memory in use
+   205 aglCreateContext2: context 0x08D69774, 640x480
+   206 glLinkProgram: PROGDIR:b5dddc8cd309fdea4d334b4b.v3dp (5 variants, 920 bytes of code)
+   207 display: buffers auto: three from now on (renders over 12500 us, 3/4 of a refresh: 4 of the 227 looked at)
+   208 display: screen buffer 1 at 0x36384000, NOT in memory the GPU reaches
+   209 display: screen buffer 2 at 0x0CBCD264
+   210 display: screen buffer 3 at 0x0CCF926C
+   211 display: 3 screen buffers flipped by ChangeScreenBuffer on the library's screen, by a task of their own: no tearing, at most the refresh rate (vsync is the flips')
+   212 display: the card: $VER: VideoCore 2.0 (05.12.2026) git:99455de (screen buffers flip without busy-waiting from VideoCore.card 2.0 on)
+   213 display: buffers auto: the switch took 14201 us
+   214 display: screen buffer 2 moved from 0x0CBCD264 to 0x364B0000 (by rtg.library)
+   215 display: screen buffer 3 moved from 0x0CCF926C to 0x365DC000 (by rtg.library)
+   216 aglDestroyContext: context 0x08D69774: freeing
+   217 device: context freed, 0 bytes of GPU memory still in use
+   218 display: the flip task: 231 ChangeScreenBuffer calls, 13737 us on average (asleep to the blank)
+   219 display: 231 flips of 3 screen buffers, 0 refused, 0 swaps with nothing drawn (not flipped); 181 waits for a buffer off the display, 15985 us on average; 49 pictures copied (preserved colour)
+   220 display: 227 flips seen on display by the HVS, the buffer before free at once; 0 not seen (the safe message waited for)
+   221 display: 114 locks of a screen buffer, 1 us on average, 182 more spared during a flip; 2 moves by rtg.library
+   222 aglDestroyContext: context 0x08D69774 (7348 frames, 0 dropped, 0 binning blocks added)
+   223 timing: 7348 jobs, each on average: 285 us of CPU work before its flush, 26 us waiting for binning, 354 us for the render
+   224 timing: and in each flush 505 us building the render list, 48 us for the CPU cache before the GPU, 1 us after
+   225 timing: 7348 swaps, 1241 us from one to the next on average, 1 us of it presenting
+   226 timing: per frame 13 draws, 147 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D
