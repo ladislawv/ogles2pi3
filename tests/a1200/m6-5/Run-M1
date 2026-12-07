@@ -2,8 +2,8 @@
 ; on ogles2.library directly (no gl4es). See ReadMe.txt.
 ;   CD to this directory, then:   Execute Run-M1
 ;   With the game elsewhere:       Execute Run-M1 Q3DATA=<the directory with baseq3>
-;   (Not found there, Stuff:Quake3-GLES2 is tried: the GLES2 release's drawer
-;   on the A1200; amigent-ctl passes no ":" in a script's arguments.)
+;   (Not found there, Stuff:Quake3-GLES3 and Stuff:Quake3-GLES2 are tried: the
+;   releases' drawers on the A1200; amigent-ctl passes no ":" in a script's arguments.)
 ;   The whole demo (1260 frames):  Execute Run-M1 FRAMES=0
 ;   With sound (AHI):              Execute Run-M1 SOUND=1
 ;   GL calls timed per function:   Execute Run-M1 PROFILE=1 (results/1-timedemo.txt)
@@ -48,6 +48,9 @@ Set Q3DIR "{Q3DATA}"
 If NOT EXISTS "$Q3DIR/baseq3/pak0.pk3"
   If EXISTS "Stuff:Quake3-GLES2/baseq3/pak0.pk3"
     Set Q3DIR "Stuff:Quake3-GLES2"
+  EndIf
+  If EXISTS "Stuff:Quake3-GLES3/baseq3/pak0.pk3"
+    Set Q3DIR "Stuff:Quake3-GLES3"
   EndIf
 EndIf
 If NOT EXISTS "$Q3DIR/baseq3/pak0.pk3"

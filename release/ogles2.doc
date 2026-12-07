@@ -127,10 +127,13 @@ ogles2.library/--background--                   ogles2.library/--background--
                        would tear, until the context or its window
                        goes: the GPU takes longer than 3/4 of a refresh
                        for the program's pictures, or, without vsync,
-                       its frames take longer than a refresh. Pi 4 with
-                       VideoCore.card 2.0 and gic400.library 1.3 or
-                       later; elsewhere auto is 1. Not with the
-                       monitor's tooltype Interrupt=No.
+                       its frames take longer than a refresh. A few such
+                       frames are enough, so slow frames while a program
+                       loads count: a program faster than the display is
+                       then held to its rate. Pi 4 with VideoCore.card
+                       2.0 and gic400.library 1.3 or later; elsewhere
+                       auto is 1. Not with the monitor's tooltype
+                       Interrupt=No.
        OGLES2/LogFile  the log's file (default T:ogles2.log). OGLES2Log
                        (C/) writes the buffered log while a program runs.
        OGLES2/LogSync  set (and not 0): every log line is written to the

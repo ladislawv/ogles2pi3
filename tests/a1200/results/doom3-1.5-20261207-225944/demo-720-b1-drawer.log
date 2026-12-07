@@ -1,0 +1,40 @@
+     1 ogles2.library 1.5 init
+     2 open (count 1)
+     3 open (count 2)
+     4 GPU submission lock "V3D 4.2 submit" at 0x0836AB78
+     5 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     6 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     7 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     8 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+    10 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    11 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    12 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    13 display: render bitmap at 0x367E9000, 5120 bytes a row: NOT in memory the GPU reaches
+    14 display: application window, all of its screen (no copy), 1280x720, BGRA
+    15 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    16 device: context pools for 1280x720, D32F, 21522816 bytes of GPU memory in use
+    17 aglCreateContext2: context 0x09C37B04, 1280x720
+    18 compiler: CaffeineOS:Libs/v3dglslc, 19304900 bytes, id B925966D
+    19 glLinkProgram: PROGDIR:shaders/69857faeac3b989dd306640f.v3dp (5 variants, 3968 bytes of code)
+    20 glLinkProgram: PROGDIR:shaders/9bb2368631c7baeccd38c272.v3dp (5 variants, 4160 bytes of code)
+    21 glLinkProgram: PROGDIR:shaders/aa3584956f991c44102c0c48.v3dp (5 variants, 1464 bytes of code)
+    22 glLinkProgram: PROGDIR:shaders/4c7c02d82f3194b9296d007c.v3dp (5 variants, 1720 bytes of code)
+    23 glLinkProgram: PROGDIR:shaders/c27afcaa97e215583e38fef5.v3dp (5 variants, 2112 bytes of code)
+    24 glLinkProgram: PROGDIR:shaders/1c50d9fad38db4f31aa69f47.v3dp (5 variants, 1656 bytes of code)
+    25 glLinkProgram: PROGDIR:shaders/40f2ce5d962f1ed81abba814.v3dp (5 variants, 1184 bytes of code)
+    26 glLinkProgram: PROGDIR:shaders/55a1aeedca1d9cf3eecaa3ed.v3dp (5 variants, 1376 bytes of code)
+    27 glLinkProgram: PROGDIR:shaders/1b0b17de68556c72f7699a9e.v3dp (5 variants, 1424 bytes of code)
+    28 glLinkProgram: PROGDIR:shaders/302c2b123361c8afa339e989.v3dp (5 variants, 1488 bytes of code)
+    29 glLinkProgram: PROGDIR:shaders/a8d299ad4e3e7ad8f12d617d.v3dp (5 variants, 1000 bytes of code)
+    30 glCopyTexSubImage2D: copies from the default framebuffer drawn by the GPU (the first: 1024x256)
+    31 job: framebuffer 0 drawn while a render runs: tile pools of its own from its next job on, so that its jobs can be queued
+    32 framebuffer 0: tile pools of its own for 1024x256
+    33 aglDestroyContext: context 0x09C37B04: freeing
+    34 device: context freed, 0 bytes of GPU memory still in use
+    35 aglDestroyContext: context 0x09C37B04 (4354 frames, 0 dropped, 0 binning blocks added)
+    36 job: 51 jobs chained behind a running render (0 of them waited for an older one first)
+    37 timing: 4354 jobs, each on average: 9044 us of CPU work before its flush, 323 us waiting for binning, 326 us for the render
+    38 timing: and in each flush 73 us building the render list, 64 us for the CPU cache before the GPU, 3 us after
+    39 timing: 4302 swaps, 35042 us from one to the next on average, 2 us of it presenting
+    40 timing: per frame 240 draws, 4743 us in them; in all 3025 ms in glBuffer(Sub)Data, 45 ms in glTex(Sub)Image2D
