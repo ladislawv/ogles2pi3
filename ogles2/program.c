@@ -354,6 +354,7 @@ void ogles2_glCompileShader(struct OGLES2Context *ctx, GLuint shader)
         return;
     if (!(s = lookup(ctx, shader, OGLES2_OBJ_SHADER)))
         return;
+    ctx->display.au_load = TRUE; /* ENV:OGLES2/Buffers auto */
     if (s->info_log)
         FreeVec(s->info_log);
     s->info_log = 0;
@@ -1257,6 +1258,7 @@ void ogles2_glLinkProgram(struct OGLES2Context *ctx, GLuint program)
     /* A program in use keeps its old image in the open job until relinked:
      * the job's records already point at its code (ogles2_image_free defers). */
     unlink_program(ctx, p);
+    ctx->display.au_load = TRUE; /* ENV:OGLES2/Buffers auto */
     if (!p->vs || !p->fs || !p->vs->compiled || !p->fs->compiled) {
         /* Say which shader failed, with its compiler messages. */
         if (p->vs && p->fs && !p->vs->compiled)
@@ -1519,6 +1521,7 @@ void ogles2_glProgramBinaryOES(struct OGLES2Context *ctx, GLuint program, GLenum
         return;
     }
     unlink_program(ctx, p);
+    ctx->display.au_load = TRUE; /* ENV:OGLES2/Buffers auto */
     if (!binary || length <= 0) {
         set_log(p, "the program binary was refused: ", "empty");
         return;

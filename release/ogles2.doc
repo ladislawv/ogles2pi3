@@ -128,9 +128,10 @@ ogles2.library/--background--                   ogles2.library/--background--
                        goes: the GPU takes longer than 3/4 of a refresh
                        for the program's pictures, or, without vsync,
                        its frames take longer than a refresh. A few such
-                       frames are enough, so slow frames while a program
-                       loads count: a program faster than the display is
-                       then held to its rate. Pi 4 with VideoCore.card
+                       frames are enough, but not those in which a program
+                       loads (makes textures or shaders, or takes over
+                       0.1 s). Three hold a program to the display's
+                       rate. Pi 4 with VideoCore.card
                        2.0 and gic400.library 1.3 or later; elsewhere
                        auto is 1. Not with the monitor's tooltype
                        Interrupt=No.

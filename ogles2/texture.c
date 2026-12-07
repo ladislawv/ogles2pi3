@@ -1595,6 +1595,8 @@ static void set_level(struct OGLES2Context *ctx, struct OGLES2Texture *t, int k,
         FreeVec(f->shadow[level]);
     f->shadow[level] = img;
     raw16_drop(f, level);
+    if (!(f->defined & (1UL << level)))
+        ctx->display.au_load = TRUE; /* ENV:OGLES2/Buffers auto */
     f->w[level] = (UWORD)width;
     f->h[level] = (UWORD)height;
     f->format[level] = format;

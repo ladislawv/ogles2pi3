@@ -1407,7 +1407,7 @@ static void auto_start(struct OGLES2Display *d)
     if (!d->vs_state)
         hvs_probe(d);
     d->au_limit = (d->vs_state > 0 ? d->vs_period : 16667) * 3 / 4;
-    d->au_seen = d->au_count = 0;
+    d->au_seen = d->au_count = d->au_loads = 0;
     d->au_looks = d->au_over = 0;
     d->au_on = TRUE;
 }
@@ -1431,6 +1431,13 @@ void ogles2_display_buffers_on(struct OGLES2Display *d)
         make_buffers(d);
 }
 
+/* Frames in which a program loads say nothing of those it will draw (Quake
+ * III's go to 900 ms and then take 10): one in which it loaded something
+ * (au_load) is not looked at, unless it does so in every frame, and one over
+ * AUTO_LOAD_US, reading files (Doom 3), is not long for a refresh's sake. */
+#define AUTO_LOADS 250
+#define AUTO_LOAD_US 100000
+
 /* aglSwapBuffers with au_on: every fourth frame's render (running: its
  * frame number) given to the task to look at; TRUE: switch now, half of the
  * last eight looks found the render still running. Without vsync, a frame
@@ -1443,13 +1450,16 @@ void ogles2_display_buffers_on(struct OGLES2Display *d)
 BOOL ogles2_display_auto_look(struct OGLES2Display *d, BOOL running, UBYTE frame, ULONG frame_us)
 {
     UBYTE s = d->au_seen;
-    BOOL over = !d->vsync && frame_us > (d->vs_state > 0 ? d->vs_period : 16667);
+    BOOL load = d->au_load;
+    BOOL over = !d->vsync && frame_us > (d->vs_state > 0 ? d->vs_period : 16667) && frame_us <= AUTO_LOAD_US;
     int n = 0;
+    d->au_load = FALSE;
+    d->au_loads = !load ? 0 : d->au_loads < AUTO_LOADS ? d->au_loads + 1 : AUTO_LOADS;
     for (; s; s = (UBYTE)(s & (s - 1)))
         n++;
     if (n >= 4)
         return TRUE;
-    if ((++d->au_count & 3) || d->fl_count || d->fl_busy)
+    if ((++d->au_count & 3) || (load && d->au_loads < AUTO_LOADS) || d->fl_count || d->fl_busy)
         return FALSE;
     if (over) {
         d->au_seen = (UBYTE)(d->au_seen << 1 | 1);

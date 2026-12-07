@@ -506,9 +506,11 @@ struct OGLES2Display
      * fourth frame's render looked at by the flip task au_limit us after its
      * start; the last eight looks (a bit set: still running), all looks and
      * those still running. Without vsync a frame longer than a refresh counts
-     * as still running. */
-    BOOL sb_auto, au_on;
-    UBYTE au_count;
+     * as still running. au_load: the program loaded something in this frame
+     * (a texture image it did not have, a shader or a program), au_loads: such
+     * frames in a row. */
+    BOOL sb_auto, au_on, au_load;
+    UBYTE au_count, au_loads;
     volatile UBYTE au_seen;
     ULONG au_limit;
     volatile ULONG au_looks, au_over;

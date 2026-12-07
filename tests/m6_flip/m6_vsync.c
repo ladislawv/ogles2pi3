@@ -17,7 +17,8 @@
  *    light frames on one buffer, far over the refresh rate; 64 heavy ones
  *    (over a refresh each), in which the library goes to three buffers;
  *    light ones again, now held to the refresh. PASS and FAIL lines, also
- *    for a preserved colour kept through the switch. Pi 4 with
+ *    for a preserved colour kept through the switch, and for frames in
+ *    which a program loads, which do not count. Pi 4 with
  *    VideoCore.card 2.0: elsewhere auto keeps one buffer.
  *  12 checks, with three buffers and with auto, in a window that is all of a
  *    private screen (SDL2's full screen): the context moved there from an
@@ -230,19 +231,13 @@ static ULONG light_fps(int way, int seconds)
     return n / seconds;
 }
 
-/* Way 11. The heavy frames: a white square more each time without clearing,
- * then full-screen quads blended at alpha 0, which change nothing. */
-#define HEAVY 64
-#define QUADS 200
-static void auto_check(ULONG mode)
+/* A context with ENV:OGLES2/Buffers auto, the variable put back. */
+static void *open_auto(ULONG mode)
 {
-    static const GLfloat full[12] = {-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0};
-    char old[16], msg[128];
+    char old[16], msg[64];
     LONG had = GetVar((STRPTR) "OGLES2/Buffers", (STRPTR)old, sizeof(old), GVF_GLOBAL_ONLY);
-    ULONG err = 0, one, three, t0;
-    UBYTE px[4];
+    ULONG err = 0;
     void *ctx;
-    int k, q, bad = 0;
     SetVar((STRPTR) "OGLES2/Buffers", (STRPTR) "auto", 4, GVF_GLOBAL_ONLY);
     ctx = aglCreateContextTags2(&err, OGLES2_CCT_MODEID, mode, OGLES2_CCT_PISTORM_SWAP_BEHAVIOR,
                                 OGLES2_SWAP_PRESERVED, TAG_DONE);
@@ -253,13 +248,30 @@ static void auto_check(ULONG mode)
     if (!ctx) {
         sprintf(msg, "auto: the context (error %lu)", (unsigned long)err);
         check(FALSE, msg);
-        return;
+        return 0;
     }
     aglMakeCurrent(ctx);
     smooth = link(smooth_vs, smooth_fs);
     glUseProgram(smooth);
     glUniformMatrix4fv(glGetUniformLocation(smooth, "u_mvp"), 1, GL_FALSE, identity);
     glViewport(0, 0, W, H);
+    return ctx;
+}
+
+/* Way 11. The heavy frames: a white square more each time without clearing,
+ * then full-screen quads blended at alpha 0, which change nothing. */
+#define HEAVY 64
+#define QUADS 200
+static void auto_check(ULONG mode)
+{
+    static const GLfloat full[12] = {-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0};
+    char msg[128];
+    ULONG one, three, t0;
+    UBYTE px[4];
+    void *ctx;
+    int k, q, bad = 0;
+    if (!(ctx = open_auto(mode)))
+        return;
     one = light_fps(11, 3);
     glClearColor(1, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -290,6 +302,61 @@ static void auto_check(ULONG mode)
     sprintf(msg, "auto: light frames %lu fps (one buffer), heavy ones %lu us each, light ones after them %lu fps "
             "(three: the refresh rate)", (unsigned long)one, (unsigned long)(t0 / HEAVY), (unsigned long)three);
     check(one > 200 && three <= 100, msg);
+    glDeleteProgram(smooth);
+    aglDestroyContext(ctx);
+}
+
+/* Way 11: n frames of at least us each; tex 1: each makes a texture, 2: each
+ * gives the one it has a new image. */
+static void slow_frames(int n, ULONG us, int tex)
+{
+    static UBYTE img[16 * 16 * 4];
+    static GLuint names[400];
+    int k;
+    glGenTextures(n, names);
+    for (k = 0; k < n; k++) {
+        ULONG t0 = now_us();
+        if (tex) {
+            glBindTexture(GL_TEXTURE_2D, names[tex == 1 ? k : 0]);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 16, 16, 0, GL_RGBA, GL_UNSIGNED_BYTE, img);
+        }
+        while (now_us() - t0 < us)
+            ;
+        frame(11, k);
+    }
+    glDeleteTextures(n, names);
+}
+
+/* Way 11: frames in which a program loads leave auto on one buffer (light
+ * frames far over the refresh rate after them); slow ones that give the same
+ * texture a new image (an emulator, a film) do not, nor does a program that
+ * makes a texture in every frame. */
+static void load_check(ULONG mode)
+{
+    ULONG made, files, same;
+    char msg[160];
+    void *ctx = open_auto(mode);
+    if (!ctx)
+        return;
+    slow_frames(40, 30000, 1);
+    made = light_fps(11, 1);
+    slow_frames(24, 120000, 0);
+    files = light_fps(11, 1);
+    sprintf(msg, "auto, loading: light frames %lu fps after 40 of 30 ms with a new texture each, %lu after 24 of "
+            "120 ms (one buffer)", (unsigned long)made, (unsigned long)files);
+    check(made > 200 && files > 200, msg);
+    slow_frames(40, 30000, 2);
+    same = light_fps(11, 1);
+    sprintf(msg, "auto: light frames %lu fps after 40 of 30 ms with the same texture (three)", (unsigned long)same);
+    check(same <= 100, msg);
+    glDeleteProgram(smooth);
+    aglDestroyContext(ctx);
+    if (!(ctx = open_auto(mode)))
+        return;
+    slow_frames(300, 20000, 1);
+    same = light_fps(11, 1);
+    sprintf(msg, "auto: light frames %lu fps after 300 of 20 ms with a new texture each (three)", (unsigned long)same);
+    check(same <= 100 && glGetError() == GL_NO_ERROR, msg);
     glDeleteProgram(smooth);
     aglDestroyContext(ctx);
 }
@@ -552,8 +619,10 @@ int main(int argc, char **argv)
             aglDestroyContext(bad);
         preserved_check(mode);
     }
-    if (wanted(ways, "11"))
+    if (wanted(ways, "11")) {
         auto_check(mode);
+        load_check(mode);
+    }
     if (wanted(ways, "12")) {
         window_check(mode, "3");
         window_check(mode, "auto");
