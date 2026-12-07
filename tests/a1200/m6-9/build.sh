@@ -11,7 +11,8 @@ B=${B:-$HOME/ogles2-build-pi3/m68k-sync}
 
 make -C "$REPO" -j8 B="$B" EXTRA_CFLAGS=-DOGLES2_LOG_SYNC > /dev/null
 make -C "$REPO" B="$B" test-v3dp > /dev/null
-mkdir -p "$PKG/bin" "$PKG/libs"
+mkdir -p "$PKG/bin/libs" "$PKG/libs"
 cp "$B/ogles2.library" "$PKG/libs/"
+cp "$B/ogles2.library" "$PKG/bin/libs/" # OGLES2Open: before an older installed one
 cp "$B/tests/m6_flip" "$B/tests/m6_vsync" "$PKG/bin/"
 cp "$B"/v3dp/*.v3dp "$PKG/bin/"

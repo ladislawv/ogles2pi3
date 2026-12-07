@@ -123,10 +123,11 @@ ogles2.library/--background--                   ogles2.library/--background--
    ENVIRONMENT
        OGLES2/Buffers  1, 2 or 3: screen buffers for contexts created
                        without OGLES2_CCT_PISTORM_BUFFERS (see there).
-                       auto: one buffer, and three from the moment the
-                       GPU takes longer than 3/4 of a refresh for the
-                       program's pictures (with one they would tear),
-                       until the context or its window goes. Pi 4 with
+                       auto: one buffer, and three from the moment one
+                       would tear, until the context or its window
+                       goes: the GPU takes longer than 3/4 of a refresh
+                       for the program's pictures, or, without vsync,
+                       its frames take longer than a refresh. Pi 4 with
                        VideoCore.card 2.0 and gic400.library 1.3 or
                        later; elsewhere auto is 1. Not with the
                        monitor's tooltype Interrupt=No.
@@ -395,11 +396,11 @@ ogles2.library/aglCreateContext2               ogles2.library/aglCreateContext2
                the Pi 4, but with 2 a picture that takes the GPU longer
                than a refresh halves it: 3 for such programs. Each buffer is a
                screen-sized bitmap (8 MB at 1920x1080). Without the tag,
-               ENV:OGLES2/Buffers (1, 2 or 3). In any other window or an
+               ENV:OGLES2/Buffers (1, 2, 3 or auto). In any other window or an
                application's bitmap, or when the buffers cannot be had,
                one buffer (the log says why). Only at the create
                (aglSetParams2() ignores it). Another value fails with
-               OGLES2_CCE_BAD_TAGS. Libraries up to 1.4-beta4 ignore it.
+               OGLES2_CCE_BAD_TAGS. Libraries before 1.5 ignore it.
            OGLES2_CCT_GET_WIDTH, OGLES2_CCT_GET_HEIGHT (ULONG *): receive
                the surface size.
            OGLES2_CCT_PISTORM_GET_WINDOW (struct Window **): receives the

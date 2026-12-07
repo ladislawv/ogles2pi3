@@ -1323,7 +1323,10 @@ swap on the HVS's frame counter) for the Pi 4 card (the Pi 3 card's postponed): 
 1920x1080 9 % faster on the Pi 4 card), the last two entries below; its Pi 3 card runs owed. **Owed:** the
 Pi 3 card (postponed by the developer: the upload package, dEQP-GLES2's `texture` and `fbo`, the
 regression packages, m6-9 with the wait as before), `vsync-3` (the developer watching), Quake III with
-`r_swapInterval 1`, the Pi 3 card's vsync (step 3, postponed).
+`r_swapInterval 1`, the Pi 3 card's vsync (step 3, postponed). **The screen buffers and the library 1.5
+(2026-12-05 to 12-07, not released; `DEVELOPMENT_PLAN.md` §7.2 from "Page flipping revisited" on) have run on
+the Pi 4 card only; owed on the Pi 3 card:** `m6-9` (`WAYS=0`; `auto` keeps one buffer there: way 11 fails by
+design, way 12 allows for it) and the regression packages.
 
 How to work on the card: CONTRIBUTING.md, "The Pi 3 card and the amigent station" (packages with
 `p5_run.sh`, dEQP with `p6_deqp.sh` and `p6_watch.sh`, why a program compiles at a draw with

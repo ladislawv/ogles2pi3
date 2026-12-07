@@ -118,6 +118,9 @@ UnSet DEQPIMG
 CD M7R1:
 UnSetEnv OGLES2/LogFile
 Assign OGLES2Cache:
+If EXISTS SYS:OGLES2Cache ; the installed one back (Install-ogles2)
+  Assign OGLES2Cache: SYS:OGLES2Cache
+EndIf
 Assign LIBS: M7R1:libs REMOVE
 If NOT EXISTS M7R1:results/notes.txt
   Copy M7R1:notes-template.txt M7R1:results/notes.txt

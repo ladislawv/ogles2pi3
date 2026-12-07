@@ -19,13 +19,16 @@
  * (docs/M7_EXTENSIONS_PLAN.md: debug markers, clip control, draw buffers).
  * 1.4: the Raspberry Pi 3 (VideoCore IV, docs/PI3_PLAN.md) beside the Pi 4;
  * released as betas from ogles2pi3 first.
+ * 1.5: the screen buffers (OGLES2_CCT_PISTORM_BUFFERS); no new entries. A
+ * number of its own, so that OGLES2Open takes a program's 1.5 before an
+ * installed 1.4, of which there are four betas.
  * glGetString's GL_VERSION (context.c) names the same revision. */
 #define OGLES2_LIB_VERSION  1
-#define OGLES2_LIB_REVISION 4
-#define OGLES2_LIB_DATE     "02.12.2026"
+#define OGLES2_LIB_REVISION 5
+#define OGLES2_LIB_DATE     "07.12.2026"
 /* the release's name (its archives, release/build_release.sh): a release may
    rebuild a library without a new version.revision */
-#define OGLES2_RELEASE      "1.4-beta4"
+#define OGLES2_RELEASE      "1.5-beta1"
 
 struct OGLES2Library
 {
@@ -502,7 +505,8 @@ struct OGLES2Display
      * the screen take too long for it, then three. au_on: one buffer, every
      * fourth frame's render looked at by the flip task au_limit us after its
      * start; the last eight looks (a bit set: still running), all looks and
-     * those still running. */
+     * those still running. Without vsync a frame longer than a refresh counts
+     * as still running. */
     BOOL sb_auto, au_on;
     UBYTE au_count;
     volatile UBYTE au_seen;
@@ -747,7 +751,11 @@ void ogles2_display_ready(struct OGLES2Display *d, BOOL need_picture);
  * its private screen). The job finished, nothing locked. */
 void ogles2_display_buffers_off(struct OGLES2Display *d);
 void ogles2_display_buffers_on(struct OGLES2Display *d);
-BOOL ogles2_display_auto_look(struct OGLES2Display *d, BOOL running, UBYTE frame);
+/* ENV:OGLES2/Buffers auto, in aglSwapBuffers while au_on: a look at the
+ * frame now and then (running: its render of the screen, by frame number;
+ * frame_us: since the last swap, 0 at the first); TRUE: the switch to three
+ * buffers is due, made with the render done. */
+BOOL ogles2_display_auto_look(struct OGLES2Display *d, BOOL running, UBYTE frame, ULONG frame_us);
 void ogles2_display_auto_switch(struct OGLES2Display *d, BOOL preserve);
 /* glReadPixels: w x h pixels from (x, y) (GL's origin, the bottom-left),
  * clipped by the caller, as RGBA bytes, bottom row first, `stride` apart. */

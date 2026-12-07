@@ -95,6 +95,9 @@ EndIf
 CD M7R8:
 UnSetEnv OGLES2/LogFile
 Assign OGLES2Cache:
+If EXISTS SYS:OGLES2Cache ; the installed one back (Install-ogles2)
+  Assign OGLES2Cache: SYS:OGLES2Cache
+EndIf
 Assign LIBS: M7R8:libs REMOVE
 Avail FLUSH >NIL:
 If NOT EXISTS M7R8:results/notes.txt

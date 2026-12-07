@@ -2,7 +2,7 @@
 ;   CD to this directory, then:   Execute Run-M1
 ;   Some ways, longer:             Execute Run-M1 WAYS=34 SECONDS=10
 ;   Without the screen-only ways:  Execute Run-M1 WAYS=0
-;   Without the GL ways (5-8):     Execute Run-M1 GL=0
+;   Without the GL ways (5-12):    Execute Run-M1 GL=0
 ; Nothing is installed: libs/ is added to LIBS: for the GL ways and removed at
 ; the end. Output goes to results/.
 .key WAYS/K,SECONDS/K,PRI/K,GL/K
@@ -35,7 +35,7 @@ If NOT "{WAYS}" EQ "0"
 EndIf
 
 If {GL} EQ 1 VAL
-  Echo "The same bar drawn by ogles2.library, ways 5 to 8 (5 to 8 squares)."
+  Echo "The same bar drawn by ogles2.library, ways 5 to 12 (as many squares; 12: checks)."
   Assign LIBS: M6R9:libs ADD
   Avail FLUSH >NIL:
   SetEnv OGLES2/LogFile M6R9:results/ogles2.log

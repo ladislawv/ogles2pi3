@@ -253,6 +253,26 @@ static BOOL is_public_screen(struct Screen *s)
     return pub;
 }
 
+/* Two BitMap structures of the same pixels. Once a screen has been through
+ * ChangeScreenBuffer, its going behind another screen puts its embedded
+ * BitMap (&s->BitMap) into its RastPort and its RasInfo: the same memory as
+ * the bitmap it was opened with, which its windows keep (seen without this
+ * library too). */
+static BOOL same_pixels(struct BitMap *a, struct BitMap *b)
+{
+    ULONG at[2] = { 0, 0 };
+    int k;
+    if (a == b)
+        return TRUE;
+    for (k = 0; k < 2; k++) {
+        APTR lock = LockBitMapTags(k ? b : a, LBMI_BASEADDRESS, (ULONG)&at[k], TAG_DONE);
+        if (!lock)
+            return FALSE;
+        UnLockBitMap(lock);
+    }
+    return at[0] && at[0] == at[1];
+}
+
 /* A window that is all of a private screen (SDL's fullscreen: a borderless
  * window at 0,0 of its custom screen's size): the screen's bitmap is the
  * window's inner area, so the GPU renders straight into it, as into a
@@ -271,10 +291,10 @@ static BOOL window_is_screen(struct Window *w)
 
     if (w->LeftEdge || w->TopEdge || w->Width != s->Width || w->Height != s->Height ||
         w->BorderLeft || w->BorderTop || w->BorderRight || w->BorderBottom ||
-        (w->Flags & (WFLG_GIMMEZEROZERO | WFLG_SUPER_BITMAP)) || w->RPort->BitMap != bm)
+        (w->Flags & (WFLG_GIMMEZEROZERO | WFLG_SUPER_BITMAP)))
         return FALSE;
     if (!GetCyberMapAttr(bm, CYBRMATTR_ISCYBERGFX) ||
-        !store_swap_for(GetCyberMapAttr(bm, CYBRMATTR_PIXFMT), &swap))
+        !store_swap_for(GetCyberMapAttr(bm, CYBRMATTR_PIXFMT), &swap) || !same_pixels(w->RPort->BitMap, bm))
         return FALSE;
     if (GetVar((STRPTR) "OGLES2/WindowCopy", (STRPTR)var, sizeof(var), GVF_GLOBAL_ONLY) > 0 &&
         var[0] == '1')
@@ -1120,7 +1140,7 @@ static void auto_stop(struct OGLES2Display *d)
         return;
     flip_task_stop(d);
     d->au_on = FALSE;
-    ogles2_log("display: buffers auto: one buffer kept (%lu of %lu renders looked at took over %lu us)", d->au_over,
+    ogles2_log("display: buffers auto: one buffer kept (%lu of %lu frames looked at too long for it; renders over %lu us are)", d->au_over,
                d->au_looks, d->au_limit);
 }
 
@@ -1218,13 +1238,12 @@ static BOOL open_buffers(struct OGLES2Display *d, int n)
                        (ULONG)k + 1, pixfmt, bprow, d->bprow);
             goto fail;
         }
-        ogles2_log("display: screen buffer %ld at 0x%08lx%s", (ULONG)k + 1, base,
-                   (ULONG)(ogles2_device_gpu_reachable(base, bprow * (ULONG)d->height) ? ""
-                                                                                    : ", NOT in memory the GPU reaches"));
+        ogles2_log("display: screen buffer %ld at 0x%08lx", (ULONG)k + 1, base);
     }
     d->sb_shown = 0;
     d->sb_cur = 1;
     d->sb_copy_from = -1;
+    d->sb_drawn = FALSE; /* set by one buffer's jobs too */
     d->bitmap = d->sb[1]->sb_BitMap;
     return TRUE;
 fail:
@@ -1320,8 +1339,9 @@ void ogles2_display_ready(struct OGLES2Display *d, BOOL need_picture)
         d->sb_copy_from = -1;
         if (need_picture) {
             /* The GPU wrote it past the CPU's caches: invalidate what the
-             * copy reads (as ogles2_display_read), then the copy; the next
-             * job's clean writes the CPU's lines out before the GPU loads. */
+             * copy reads (as ogles2_display_read), then the copy, its lines
+             * written out at once: a read that follows (ogles2_display_read,
+             * copy.c) may drop them (Emu68's calls write them out first). */
             ULONG bprow = 0, base = 0, len;
             APTR lock = LockBitMapTags(d->sb[from]->sb_BitMap, LBMI_BYTESPERROW, (ULONG)&bprow, LBMI_BASEADDRESS,
                                        (ULONG)&base, TAG_DONE);
@@ -1331,6 +1351,7 @@ void ogles2_display_ready(struct OGLES2Display *d, BOOL need_picture)
                 UnLockBitMap(lock);
             }
             BltBitMap(d->sb[from]->sb_BitMap, 0, 0, d->bitmap, 0, 0, d->width, d->height, 0xC0, 0xFF, 0);
+            CacheClearE(0, ~0UL, CACRF_ClearD);
             d->sb_copies++;
         }
     }
@@ -1412,16 +1433,29 @@ void ogles2_display_buffers_on(struct OGLES2Display *d)
 
 /* aglSwapBuffers with au_on: every fourth frame's render (running: its
  * frame number) given to the task to look at; TRUE: switch now, half of the
- * last eight looks found the render still running. */
-BOOL ogles2_display_auto_look(struct OGLES2Display *d, BOOL running, UBYTE frame)
+ * last eight looks found the render still running. Without vsync, a frame
+ * longer than a refresh (frame_us since the last swap) counts as such a look:
+ * its render of the screen may be short, the long ones into textures (Boing
+ * 2026), but it starts anywhere in the scan and tears; with vsync it starts
+ * at the refresh, ahead of the scan. Frames faster than the refresh keep one
+ * buffer, which three would hold to it. The task is idle then, so au_seen is
+ * this task's to change. */
+BOOL ogles2_display_auto_look(struct OGLES2Display *d, BOOL running, UBYTE frame, ULONG frame_us)
 {
     UBYTE s = d->au_seen;
+    BOOL over = !d->vsync && frame_us > (d->vs_state > 0 ? d->vs_period : 16667);
     int n = 0;
     for (; s; s = (UBYTE)(s & (s - 1)))
         n++;
     if (n >= 4)
         return TRUE;
-    if (!(++d->au_count & 3) && running && !d->fl_count && !d->fl_busy) {
+    if ((++d->au_count & 3) || d->fl_count || d->fl_busy)
+        return FALSE;
+    if (over) {
+        d->au_seen = (UBYTE)(d->au_seen << 1 | 1);
+        d->au_over++;
+        d->au_looks++;
+    } else if (running) {
         Forbid();
         d->fl_buf[d->fl_head] = FLIP_LOOK;
         d->fl_frame[d->fl_head] = frame;
@@ -1444,8 +1478,8 @@ void ogles2_display_auto_switch(struct OGLES2Display *d, BOOL preserve)
         if (!sleep_us(1000))
             Delay(1);
     d->au_on = FALSE;
-    ogles2_log("display: buffers auto: three from now on (renders over %lu us, 3/4 of a refresh: %lu of the %lu "
-               "looked at)",
+    ogles2_log("display: buffers auto: three from now on (renders over %lu us, 3/4 of a refresh, or without "
+               "vsync frames over a refresh: %lu of the %lu looked at)",
                d->au_limit, d->au_over, d->au_looks);
     if (!make_buffers(d)) {
         flip_task_stop(d);

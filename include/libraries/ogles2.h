@@ -97,11 +97,11 @@ extern "C" {
  * the refresh rate, but with 2 a picture that takes the GPU longer than a
  * refresh halves it. Each buffer is a screen-sized bitmap (8 MB at
  * 1920x1080). Without the tag, the environment variable OGLES2/Buffers
- * (1, 2, 3, or auto: 1, then 3 once the renders are long) decides.
+ * (1, 2, 3, or auto: 1, then 3 once one would tear) decides.
  * Ignored, with a line in the log, in any other window, an application's
  * bitmap or when the buffers cannot be had (one buffer then). Any other
- * value fails aglCreateContext2 with OGLES2_CCE_BAD_TAGS. Libraries up to
- * 1.4-beta4 ignore the tag. */
+ * value fails aglCreateContext2 with OGLES2_CCE_BAD_TAGS. Libraries before
+ * 1.5 ignore the tag. */
 #define OGLES2_CCT_PISTORM_BUFFERS          (OGLES2_CCT_PISTORM_MIN + 8)
 
 /* Error codes written to aglCreateContext2's *errcode. */

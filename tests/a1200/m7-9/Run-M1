@@ -46,6 +46,9 @@ M7R9:bin/m7_cache UNDER >M7R9:results/3-under.txt
 UnSetEnv OGLES2/CacheKB
 UnSetEnv OGLES2/LogFile
 Assign OGLES2Cache:
+If EXISTS SYS:OGLES2Cache ; the installed one back (Install-ogles2)
+  Assign OGLES2Cache: SYS:OGLES2Cache
+EndIf
 Assign LIBS: M7R9:libs REMOVE
 Avail FLUSH >NIL:
 Delete M7R9:cache ALL QUIET FORCE >NIL:

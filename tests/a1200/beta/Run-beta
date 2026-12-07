@@ -66,6 +66,9 @@ boing2026 FULLSCREEN NOSOUND FRAMES=150
 UnSetEnv OGLES2/LogFile
 CD <DIR>
 Assign OGLES2Cache:
+If EXISTS SYS:OGLES2Cache ; the installed one back (Install-ogles2)
+  Assign OGLES2Cache: SYS:OGLES2Cache
+EndIf
 Echo "cache (empty expected):"
 List cache QUICK NOHEAD
 Echo "done"

@@ -48,6 +48,9 @@ If NOT {FROM} GT 2 VAL
   M7R3:bin/m7_clip >M7R3:results/2-clip.txt
   Assign LIBS: M7R3:compiler REMOVE
   Assign OGLES2Cache:
+  If EXISTS SYS:OGLES2Cache ; the installed one back (Install-ogles2)
+    Assign OGLES2Cache: SYS:OGLES2Cache
+  EndIf
   Echo "step 2 done" >>M7R3:results/00-progress.txt
 EndIf
 
