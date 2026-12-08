@@ -1324,7 +1324,7 @@ swap on the HVS's frame counter) for the Pi 4 card (the Pi 3 card's postponed): 
 Pi 3 card (postponed by the developer: the upload package, dEQP-GLES2's `texture` and `fbo`, the
 regression packages, m6-9 with the wait as before), `vsync-3` (the developer watching), Quake III with
 `r_swapInterval 1`, the Pi 3 card's vsync (step 3, postponed). **The screen buffers and the library 1.5
-(2026-12-05 to 12-07, not released; `DEVELOPMENT_PLAN.md` §7.2 from "Page flipping revisited" on) have run on
+(2026-12-05 to 12-08, released as 1.5-beta1; `DEVELOPMENT_PLAN.md` §7.2 from "Page flipping revisited" on) have run on
 the Pi 4 card only; owed on the Pi 3 card:** `m6-9` (`WAYS=0`; `auto` keeps one buffer there: way 11 fails by
 design, way 12 allows for it) and the regression packages.
 
@@ -2453,3 +2453,19 @@ were written on, read that section's "Another machine" first.
    "FAIL" is the count's pattern `compiler` meeting triangle's line naming the installed compiler
    (`compiler: CaffeineOS:Libs/v3dglslc, 19304900 bytes`), as in beta 3's run: nothing compiled.
    **Owed:** the Pi 3 card's list above, the archives there included.
+
+   **Release 1.5-beta1 (2026-12-08, the developer's request: released without waiting for the Pi 3 card):**
+   library 1.5 (`OGLES2_RELEASE` "1.5-beta1", 08.12.2026) with the screen buffers (`DEVELOPMENT_PLAN.md` §7.2),
+   one buffer by default; the compiler unchanged since beta 2 (stamp `20261114-165830 c5acf2a2c969`). README.md,
+   release/ReadMe ("1. New in 1.5 beta 1"; the 1.4 betas share section 2, so the later sections keep their
+   numbers), ReadMe-Demos, Install-ogles2, GettingStarted (the tag) and `ogles2.doc` name it and say that it has
+   not run on a Pi 3. `release/build_release.sh dist sdl` (`PISTORM3D_SDK` given: this machine's is
+   `/mnt/c/GitHub/pistorm3d/SDK`): the six archives and `SHA256SUMS` in `release/dist/` (beta 4's are on the
+   `v1.4-beta4` pre-release). Tag `v1.5-beta1` and a GitHub pre-release on `ladislawv/ogles2pi3` with them.
+   **The archives on the Pi 4 card, before the release:** `beta_run.sh`'s steps from WSL, `beta-20261208-130041`
+   (user) and `-130253` (demos), 1.4-beta4 and its compiler left in `LIBS:`: the examples took their own 1.5
+   (`OGLES2Open`'s newer one, its first run against an older installed library); each 34 links from `shaders/`,
+   none other, no closest variant, every context freed, the cache empty at the end. boingocean 55.7 fps in a
+   window, 61.1 and 61.3 full screen; boing2026 56.4 (4x MSAA), 57.3 and 56.7 (no MSAA), 64.9 and 65.0 full
+   screen, as beta 4's. With `ENV:OGLES2/Buffers` 3 boingocean full screen 59.2 fps, 300 flips, none refused.
+   **Owed:** the Pi 3 card's lists (above and at this branch's paragraph), these archives there included.

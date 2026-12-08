@@ -1,7 +1,7 @@
 # ogles2.library: OpenGL ES 2.0 for the classic Amiga
 
 **Modern GPU graphics for AmigaOS 3.x.** On an Amiga with a
-[PiStorm](https://github.com/captain-amygdala/pistorm) and a Raspberry Pi 4 or, new in 1.4, a
+[PiStorm](https://github.com/captain-amygdala/pistorm) and a Raspberry Pi 4 or, since 1.4, a
 Raspberry Pi 3 or Zero 2 W, `ogles2.library` gives 68k programs real OpenGL ES 2.0, with
 programmable shaders, drawn by the Pi's GPU (the Pi 4's Broadcom V3D 4.2, the VideoCore IV of the
 Pi 3 and Zero 2 W) under [Emu68](https://github.com/michalsc/Emu68). One library and one shader compiler serve both.
@@ -10,15 +10,24 @@ It is the same API that phones, browsers and game engines use, and the same libr
 AmigaOS 4 has: GLES2 code from Linux, Android, the web or OS4 compiles and runs on the classic
 Amiga.
 
-## Version 1.4 beta 4: the Raspberry Pi 3 joins the Pi 4
+## Version 1.5 beta 1: full screen without tearing
+
+New in 1.5: **double and triple buffering** for programs that open their own screen and for SDL2's
+full screen. It is off by default; `SetEnv SAVE OGLES2/Buffers 3` switches triple buffering on for
+the programs you have, and a program can ask for it with the tag `OGLES2_CCT_PISTORM_BUFFERS`. The
+picture never tears, and the frame rate is at most the display's. A program slower than the display
+loses little: on a Pi 4, Doom 3 at 1280x720 runs at 27.0 instead of 27.5 fps. VideoCore.card 2.0 or
+later is recommended. 1.5 has been tested on the Pi 4, not yet on a Pi 3.
+
+## Since 1.4: the Raspberry Pi 3 joins the Pi 4
 
 Up to release 1.3.3, ogles2 needed a Raspberry Pi 4 in the PiStorm. Version 1.4 also runs on a
 **Raspberry Pi 3** (3B, 3B+ and 3A+) and the **Raspberry Pi Zero 2 W**, which is built on the same
 chip. Their VideoCore IV is an older and quite different GPU. Everything said below about the Pi 3
 applies to the Zero 2 W as well. The library now carries a back end for each GPU, and the shader
 compiler produces code for both. On a Pi 4 it passes the same tests with the same pictures as
-1.3.3, at the same speed or better: beta 3 uploads 16-bit textures five times faster, and its
-vsync no longer skips a refresh now and then; beta 4 no longer reads the last picture back into
+1.3.3, at the same speed or better: 1.4 beta 3 uploads 16-bit textures five times faster, and its
+vsync no longer skips a refresh now and then; 1.4 beta 4 no longer reads the last picture back into
 the GPU at a frame's start (Quake III at 1920x1080 9 % faster).
 
 **One library, one program, both Pis.** `ogles2.library` finds out which Pi it is running on
@@ -51,8 +60,8 @@ are built exactly this way: they carry both sets and run on either Pi with no co
 installed.
 
 **Getting it.** The archives are in [`release/dist/`](release/dist/) and on the
-[`v1.4-beta4` pre-release](https://github.com/ladislawv/ogles2pi3/releases/tag/v1.4-beta4). To
-just try it, take `ogles2-1.4-beta4-demos.lha`: unpack it, open the drawer and double-click a
+[`v1.5-beta1` pre-release](https://github.com/ladislawv/ogles2pi3/releases/tag/v1.5-beta1). To
+just try it, take `ogles2-1.5-beta1-demos.lha`: unpack it, open the drawer and double-click a
 demo. Nothing needs installing. 1.3.3, the last Pi 4-only release, is in the tag `v1.3.3`. This
 is a beta: please report what you find, with the library's log (`release/ReadMe`, "Logging").
 
@@ -92,11 +101,11 @@ classic Amiga is solved; what remains is the CPU and OS code.
 
 | Archive | For | Contents |
 |---|---|---|
-| `ogles2-1.4-beta4.lha` | users | the library, the shader compiler, `Install-ogles2`, `OGLES2Log`, four examples with their Pi 4 and Pi 3 binaries |
-| `ogles2-1.4-beta4-demos.lha` | trying it out | the four examples with their shaders' binaries for both Pis and the library beside them: unpack and run, nothing to install |
-| `ogles2-1.4-beta4-sdk.lha` | Amiga programmers | the same plus the SDK: headers, import libraries for GCC and vbcc, the autodoc `ogles2.doc`, the guide `GettingStarted.txt`, example sources |
-| `ogles2-1.4-beta4-sdk.zip` | cross-development on a PC | the SDK alone |
-| `ogles2-1.4-beta4-sdl.lha` / `.zip` | SDL programmers | SDL2 and SDL3 with the ogles2 backend, the MiniGL SDK SDL links, two examples; unpacks over the SDK |
+| `ogles2-1.5-beta1.lha` | users | the library, the shader compiler, `Install-ogles2`, `OGLES2Log`, four examples with their Pi 4 and Pi 3 binaries |
+| `ogles2-1.5-beta1-demos.lha` | trying it out | the four examples with their shaders' binaries for both Pis and the library beside them: unpack and run, nothing to install |
+| `ogles2-1.5-beta1-sdk.lha` | Amiga programmers | the same plus the SDK: headers, import libraries for GCC and vbcc, the autodoc `ogles2.doc`, the guide `GettingStarted.txt`, example sources |
+| `ogles2-1.5-beta1-sdk.zip` | cross-development on a PC | the SDK alone |
+| `ogles2-1.5-beta1-sdl.lha` / `.zip` | SDL programmers | SDL2 and SDL3 with the ogles2 backend, the MiniGL SDK SDL links, two examples; unpacks over the SDK |
 
 ### Requirements
 

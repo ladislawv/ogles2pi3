@@ -1,4 +1,4 @@
-Getting started with ogles2.library 1.4 beta 4 (release 1.4-beta4)
+Getting started with ogles2.library 1.5 beta 1 (release 1.5-beta1)
 ===================================================================
 
 How to write, build, debug and ship an AmigaOS 3.x program that draws with
@@ -37,7 +37,7 @@ To build: one of
   - vbcc with the AmigaOS 3 target and the NDK headers.
 and this SDK: include/ and lib/.
 
-On Windows: unpack ogles2-1.4-beta4-sdk.zip anywhere (no spaces in the path is
+On Windows: unpack ogles2-1.5-beta1-sdk.zip anywhere (no spaces in the path is
 safest for make). Build with amiga-gcc in WSL (or a Windows build of it) or
 with vbcc for Windows. In VS Code, give the C/C++ extension the headers
 for IntelliSense, in .vscode/c_cpp_properties.json:
@@ -166,6 +166,12 @@ Where a context draws is chosen when it is created:
 Other useful tags: OGLES2_CCT_VSYNC (TRUE: no tearing, at most the display's
 rate), OGLES2_CCT_PISTORM_MSAA 4 (4x antialiasing of the window or screen;
 framebuffer objects are not multisampled), OGLES2_CCT_STENCIL 8.
+
+Full screen, OGLES2_CCT_PISTORM_BUFFERS 3 gives triple buffering: no
+tearing, at most the display's rate, and unlike OGLES2_CCT_VSYNC no whole
+refresh lost when a frame is a little late. It costs two more bitmaps of the
+screen's size. Libraries before 1.5 ignore the tag; without it the user
+decides (ENV:OGLES2/Buffers; one buffer by default).
 
 After aglSwapBuffers the picture is undefined, as EGL's default on phones:
 the next frame's GPU work does not read the old picture back, which saves

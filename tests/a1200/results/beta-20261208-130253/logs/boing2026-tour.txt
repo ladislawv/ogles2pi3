@@ -1,0 +1,30 @@
+    89 close (count 0)
+    90 open (count 1)
+    91 display: render bitmap at 0x09D488F4, 2560 bytes a row: in memory the GPU reaches
+    92 display: application window, 640x480, BGRA
+    93 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    94 device: context pools for 640x480, D16, 4x MSAA (32x32 tiles), 18267520 bytes of GPU memory in use
+    95 aglCreateContext2: context 0x0837482C, 640x480
+    96 glLinkProgram: PROGDIR:shaders/b56f2c8490fb9919273d3526.v3dp (5 variants, 12552 bytes of code)
+    97 glLinkProgram: PROGDIR:shaders/5c2099f534924f5643bb4e21.v3dp (5 variants, 35856 bytes of code)
+    98 glLinkProgram: PROGDIR:shaders/869b8c574e15ca111268d3bb.v3dp (5 variants, 1560 bytes of code)
+    99 glLinkProgram: PROGDIR:shaders/25e2829ecb32c8c5720cf187.v3dp (5 variants, 1248 bytes of code)
+   100 glLinkProgram: PROGDIR:shaders/8e8e58e549d79085f8ad5002.v3dp (5 variants, 792 bytes of code)
+   101 glLinkProgram: PROGDIR:shaders/a96c30151df51cf156068de8.v3dp (5 variants, 2320 bytes of code)
+   102 job: framebuffer 2 drawn while a render runs: tile pools of its own from its next job on, so that its jobs can be queued
+   103 framebuffer 2: tile pools of its own for 512x512
+   104 texture 0 sampled while incomplete (it reads black): no GPU copy, level 0 0x0, min filter 0x2702, level 1 of 1 missing or inconsistent (logged once a texture)
+   105 draw: program 5c2099f534924f5643bb4e21: its 32-bit sampler variants (5)
+   106 job: framebuffer 5 drawn while a render runs: tile pools of its own from its next job on, so that its jobs can be queued
+   107 framebuffer 5: tile pools of its own for 160x120
+   108 draw: program 869b8c574e15ca111268d3bb: its 32-bit sampler variants (5)
+   109 job: framebuffer 3 drawn while a render runs: tile pools of its own from its next job on, so that its jobs can be queued
+   110 framebuffer 3: tile pools of its own for 640x480
+   111 aglDestroyContext: context 0x0837482C: freeing
+   112 device: context freed, 0 bytes of GPU memory still in use
+   113 aglDestroyContext: context 0x0837482C (43835 frames, 0 dropped, 0 binning blocks added)
+   114 job: 32604 jobs chained behind a running render (26989 of them waited for an older one first)
+   115 timing: 43835 jobs, each on average: 1139 us of CPU work before its flush, 32 us waiting for binning, 1109 us for the render
+   116 timing: and in each flush 89 us building the render list, 51 us for the CPU cache before the GPU, 6 us after
+   117 timing: 5614 swaps, 13502 us from one to the next on average, 898 us of it presenting
+   118 timing: per frame 15 draws, 1462 us in them; in all 0 ms in glBuffer(Sub)Data, 5 ms in glTex(Sub)Image2D
