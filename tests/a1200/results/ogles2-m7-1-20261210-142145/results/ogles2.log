@@ -1,0 +1,35 @@
+     1 ogles2.library 1.99 init
+     2 open (count 1)
+     3 GPU submission lock "V3D 4.2 submit" at 0x082617A8
+     4 device: V3D 4.2.14 (PiStorm), 8 QPUs, 64 KB VPM, clipper granularity 256
+     5 device: GPU-visible RAM (device tree memory): 0x01000000-0x355FFFFF
+     6 device: GPU-visible RAM (device tree memory): 0x40000000-0x79DFFFFF
+     7 device: memory region "expansion memory" 0x08000020-0x355FFFFF fast: the GPU reaches it
+     8 device: memory region "expansion memory" 0x01000020-0x07FFFFFF fast: the GPU reaches it
+     9 device: memory region "expansion memory" 0x41000020-0x79DFFFFF fast: the GPU reaches it
+    10 device: memory region "memory" 0x00C00020-0x00C7FFFF fast: OUTSIDE the GPU-visible RAM
+    11 device: memory region "chip memory" 0x00001020-0x001FFFFF chip: OUTSIDE the GPU-visible RAM
+    12 display: render bitmap at 0x09D82314, 1024 bytes a row: in memory the GPU reaches
+    13 display: 3 screen buffers asked for (ENV:OGLES2/Buffers)
+    14 display: screen buffers only on a screen of the library's own (OGLES2_CCT_MODEID) or in a window that is all of its private screen: one buffer
+    15 display: own window, 256x256, BGRA
+    16 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    17 device: context pools for 256x256, D32F, 17799232 bytes of GPU memory in use
+    18 aglCreateContext2: context 0x092B64DC, 256x256
+    19 compiler: CaffeineOS:Libs/v3dglslc, 19304900 bytes, id B925966D
+    20 compiler: shader compiled in 60 ms
+    21 compiler: shader compiled in 40 ms
+    22 compiler: program compiled in 40 ms, OGLES2Cache:4298382a88fecb2201ffa2f1.v3dp
+    23 glLinkProgram: OGLES2Cache:4298382a88fecb2201ffa2f1.v3dp (5 variants, 528 bytes of code)
+    24 job: depth and stencil kept across a mid-frame flush (logged once)
+    25 compiler: shader compiled in 20 ms
+    26 compiler: shader compiled in 40 ms
+    27 compiler: program compiled in 40 ms, OGLES2Cache:fdd44506f20622617995c757.v3dp
+    28 glLinkProgram: OGLES2Cache:fdd44506f20622617995c757.v3dp (5 variants, 528 bytes of code)
+    29 aglDestroyContext: context 0x092B64DC: freeing
+    30 device: context freed, 0 bytes of GPU memory still in use
+    31 aglDestroyContext: context 0x092B64DC (443 frames, 0 dropped, 0 binning blocks added)
+    32 timing: 443 jobs, each on average: 16110 us of CPU work before its flush, 16 us waiting for binning, 194 us for the render
+    33 timing: and in each flush 75 us building the render list, 99 us for the CPU cache before the GPU, 21 us after
+    34 timing: 89 swaps, 171961 us from one to the next on average, 352 us of it presenting
+    35 timing: per frame 4 draws, 1835 us in them; in all 19 ms in glBuffer(Sub)Data, 15 ms in glTex(Sub)Image2D

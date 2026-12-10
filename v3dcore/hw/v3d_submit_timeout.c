@@ -34,7 +34,44 @@ v3d_u8 v3d_submit_binning(V3DDevice* device, V3DFrame* frame,
     return lastFlush;
 }
 
-/* lastFlush is the snapshot returned by v3d_submit_binning. */
+/* ogles2: the binner parked at physical address 0 (v3d_frame.h: why, and the
+ * memory): a binning without draws with CT0QTS's enable and address 0; the
+ * register write alone does not move the binner. With the submission lock
+ * held, the job's own binning finished; a render may run beside it. No cache
+ * work: the list never changes and the CPU reads nothing of it. */
+static v3d_wait_result park_binner(const V3DFrame* frame)
+{
+    v3d_u8 lastFlush = v3d_get_binning_flush_count();
+    v3d_u32 iterations = 0;
+
+    V3D_BPOS = 0; /* what is left of the job's overflow memory is the job's */
+    V3D_CT0QMA = LE32(frame->park_pool);
+    V3D_CT0QMS = LE32(V3D_PARK_POOL);
+    V3D_CT0QTS = LE32(0 | V3D_T0QTS_ENABLE);
+    V3D_CT0QBA = LE32(frame->park_list);
+    V3D_CT0QEA = LE32(frame->park_end);
+
+    while (v3d_get_binning_flush_count() == lastFlush)
+    {
+        if ((V3D_CT0CS & V3D_CTNCS_CTERR) || ((v3d_u32)LE32(V3D_CTL_INT_STS) & V3D_INT_OUTOMEM))
+        {
+            D(("park_binner: control list error or out of memory\n"));
+            return v3d_wait_result_error_detected;
+        }
+        if (++iterations > V3D_TIMEOUT_ITERATIONS_BINNING)
+        {
+            D(("park_binner: TIMED OUT\n"));
+            return v3d_wait_result_timed_out;
+        }
+    }
+    V3D_CTL_INT_CLR = V3D_CTL_INT_STS; /* see v3d_wait_binning_timeout */
+    return v3d_wait_result_success;
+}
+
+/* lastFlush is the snapshot returned by v3d_submit_binning. ogles2: once the
+ * binning is done the binner is parked (above), here, where every binning is
+ * waited for; a parking that fails counts as the binning failed: the caller
+ * resets the core, which puts the binner at address 0 too. */
 v3d_wait_result v3d_wait_binning_timeout(V3DDevice* device, V3DFrame* frame, v3d_u8 lastFlush)
 {
     v3d_u8 currentFlushCount;
@@ -127,7 +164,7 @@ v3d_wait_result v3d_wait_binning_timeout(V3DDevice* device, V3DFrame* frame, v3d
      * instead, so it acknowledges here; without this, FLDONE/FRDONE would stay
      * set from earlier jobs. */
     V3D_CTL_INT_CLR = V3D_CTL_INT_STS;
-    return v3d_wait_result_success;
+    return park_binner(frame);
 }
 
 v3d_u8 v3d_submit_render(v3d_address renderCommandListStart, v3d_address renderCommandListEnd)

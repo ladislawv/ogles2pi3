@@ -1857,9 +1857,8 @@ typedef enum v3d_wait_result
 v3d_wait_result v3d_wait_for_binning_flush(v3d_u8 lastFlush);
 v3d_wait_result v3d_wait_for_render_frame(v3d_u8 lastFrame);
 
-// V3D_T0QTS_ENABLE (0x02000000, v3d_regs.h) is ORed into tileStateData, so the address must have
-// that bit clear (no alignment guarantees it). Separately, it's probably best to align it to 64
-// to be safe.
+// V3D_T0QTS_ENABLE (bit 1, v3d_regs.h) is ORed into tileStateData: align it to 64, at least.
+// ogles2: the address stays in force after the job (v3d_wait_binning_timeout parks the binner).
 void v3d_start_binning_commands(v3d_address binningCommandListStart,
 	                            v3d_address binningCommandListEnd, v3d_address tileAllocation,
 	                            v3d_u32 tileAllocationSize, v3d_address tileStateData);

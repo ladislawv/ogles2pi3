@@ -1,0 +1,46 @@
+ogles2 M9: the binner's tile state address (Pi 4)
+library: $VER: ogles2.library 1.5 (08.12.2026) 1.5-beta1 PiStorm Pi 4 (V3D 4.2) and Pi 3 (VC4)
+GPU as found: CT0QTS 00000000, MMU_CTL 00000000
+1  address A written without the enable bit, the GPU as found
+   buffer A at 0x092c8000: untouched
+   physical 0 to 0x7fff: 240 words changed by this binning
+RESULT 1: without the enable bit the binner ignores the address
+2  address A with the enable bit (bit 1)
+   buffer A at 0x092c8000: WRITTEN, 3840 words, the last at +20412 (tile state: 20480 bytes); first 00000000 00000000 00000000 00000000
+   CT0QTS reads 092c8002
+RESULT 2: with bit 1 the binner uses the address
+3  then address B without the enable bit
+   buffer A at 0x092c8000: WRITTEN, 3840 words, the last at +20412 (tile state: 20480 bytes); first 00000000 00000000 00000000 00000000
+   buffer B at 0x092d1000: untouched
+RESULT 3: the binner stays with the last address that had the enable bit (A)
+4  address B with the enable bit, no binning; then A without it
+   buffer A at 0x092c8000: WRITTEN, 3840 words, the last at +20412 (tile state: 20480 bytes); first 00000000 00000000 00000000 00000000
+   buffer B at 0x092d1000: untouched
+RESULT 4: the register write alone does NOT move the binner
+5  after a reset of the core, address A without the enable bit
+   reset: the core answers; CT0QTS reads 00000000
+   buffer A at 0x092c8000: untouched
+   buffer B at 0x092d1000: untouched
+   physical 0 to 0x7fff: 80 words changed by this binning; 3840 of its tile state's 3840 words are there
+RESULT 5: the reset forgets the address; the tile state is then written at physical address 0
+5b address A in force, then a 64x64 binning with address 0 enabled ("parking")
+   buffer A at 0x092c8000: untouched
+   physical 0 to 0x7fff: 80 words changed by the next program's binning
+   parking with 262144 bytes of allocation memory: 20000 in 22 ms, 1100 ns each, 3 polls; 16 words of it written, the last at +60
+   parking with 16384 bytes of allocation memory: 20000 in 22 ms, 1100 ns each, 3 polls; 16 words of it written, the last at +60
+   parking with 12288 bytes of allocation memory: 20000 in 22 ms, 1100 ns each, 3 polls; 16 words of it written, the last at +60
+   parking with 8192 bytes of allocation memory: FAILED at 1 (CT0CS 00000000 INT 00000004); reset
+   parking with 4096 bytes of allocation memory: FAILED at 1 (CT0CS 00000000 INT 00000004); reset
+   after one with the list written once and 12 KB: A untouched, physical 0 0 words changed
+RESULT 5b: parking does NOT move the binner back to physical address 0, as after switching on
+6  address B in force (another program's), then a frame by ogles2.library
+   the frame: drawn
+   buffer B at 0x092d1000: untouched
+   CT0QTS reads 35559002
+PASS: the library's binning leaves another program's tile state alone (issue 7)
+7  the library's context closed, then a binning by a program without the fix
+   the library left 0x35559000 in force: free memory now
+FAIL: the address left in force is not in free memory
+   (the binning left out: it would write into that memory)
+end: reset: the core answers; CT0QTS reads 00000000
+done, 1 failed

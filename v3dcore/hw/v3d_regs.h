@@ -46,7 +46,11 @@
 
 #define V3D_CTNCS_CTERR   0x08000000
 #define V3D_CTNCS_CTRSTA  0x00800000
-#define V3D_T0QTS_ENABLE  0x02000000
+/* ogles2: V3D_CT0QTS's enable, bit 1 (Linux: V3D_CLE_CT0QTS_ENABLE), in
+ * natural bit order: it is ORed into the address before LE32, unlike the two
+ * above, which are pre-swapped. It was 0x02000000, pre-swapped too, and so
+ * landed on bit 25: the binner never took the address (ogles2 issue 7). */
+#define V3D_T0QTS_ENABLE  0x00000002
 
 #define V3D_BFC_FLUSH_COUNT_MASK 0xFF
 #define V3D_RFC_FRAME_COUNT_MASK 0xFF

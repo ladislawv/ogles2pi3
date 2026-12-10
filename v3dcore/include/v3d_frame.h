@@ -71,6 +71,10 @@ typedef struct V3DFrame {
     v3d_u32 build_seq;   /* job the blocks being added now belong to */
     v3d_u32 render_seq;  /* last job whose render was submitted */
     int     job_spills;  /* spills given to the current binning job */
+    /* ogles2: the parking binning's memory (v3d_frame_park_init): its tile
+     * allocation memory, and the list, from park_list to park_end. */
+    v3d_mem park_mem;
+    v3d_u32 park_pool, park_list, park_end;
 } V3DFrame;
 
 /* Event counters, monotonic, never reset. For diagnostics and hardware tests. */
@@ -168,5 +172,29 @@ v3d_mem* v3d_frame_add_spill_block(V3DDevice* device, V3DFrame* frame);
  * leaked (counted in g_mglv3d_retire_leaks), never freed early.
  */
 void v3d_frame_defer_free(V3DFrame* frame, v3d_mem* mem);
+
+/* ogles2: parking the binner (ogles2 issue 7). The binner keeps the tile
+ * state address of the last binning that had CT0QTS's enable set, and uses
+ * it for every later one without it: the jobs of a program whose driver sets
+ * the enable wrongly, as this backend did until 2026-12-10 (MiniGL 29.1,
+ * ogles2 up to 1.5-beta1, ogles3 up to 1.0.3). Such a program, after one of
+ * ours, would write its tile state into our buffer, or over whoever has that
+ * memory by then: only a reset of the core clears the address. So after each
+ * job's binning a small one without draws puts physical address 0 in force,
+ * where the tile state of those programs goes when the Pi was just switched
+ * on, outside the 68k's memory. Measured with tests/m9_tilestate: about 1 us.
+ *
+ * V3D_PARK_POOL: the parking's own tile allocation memory (the job's is for
+ * the render to read), 4096-aligned: as much as Mesa gives a frame of one
+ * tile before its margin (64 bytes aligned to 4096, and 8192); with 8192 in
+ * all the binner reports out of memory.
+ *
+ * _init allocates it and writes the list, which never changes (its CPU cache
+ * lines are cleaned here, once): 0, or -1 without memory. _free may be called
+ * without _init on a cleared V3DFrame. Both by v3d_context.c; the context's
+ * resize (v3d_frame_end, v3d_frame_begin) does not touch it. */
+#define V3D_PARK_POOL (4096 + 8192)
+int  v3d_frame_park_init(V3DDevice* device, V3DFrame* frame);
+void v3d_frame_park_free(V3DDevice* device, V3DFrame* frame);
 
 #endif /* V3D_FRAME_H */

@@ -77,6 +77,7 @@ static void free_partial(V3DDevice* device, V3DContext* context, int stage)
     if (stage > 2) v3d_mem_free(device, &context->tile_alloc_mem);
     if (stage > 1) v3d_mem_free(device, &context->tile_state_mem);
     if (stage > 0) v3d_mem_free(device, &context->zbuffer_mem);
+    v3d_frame_park_free(device, &context->frame); /* ogles2: allocated before them all */
 }
 
 int v3d_context_init(V3DContext* context, V3DDevice* device, v3d_u16 width, v3d_u16 height)
@@ -105,6 +106,13 @@ int v3d_context_init(V3DContext* context, V3DDevice* device, v3d_u16 width, v3d_
      * zbuffer -- an undersized one would be a GPU write past the allocation. */
     context->zbuffer_bits = (g_v3d_requested_zbuffer_bits == 16) ? 16 : 32;
     context->msaa = g_v3d_requested_msaa ? 1 : 0;
+
+    /* ogles2: the parking binning's memory (v3d_frame.h) */
+    if (v3d_frame_park_init(device, &context->frame) < 0)
+    {
+        E(("v3d_context_init: park_mem alloc FAILED -- returning -10\n"));
+        return -10;
+    }
 
     v3d_frame_compute_pool_sizes(width, height, context->zbuffer_bits, context->msaa,
                                   &zbuffer_size, &tile_state_size,
@@ -456,6 +464,7 @@ void v3d_context_free(V3DDevice* device, V3DContext* context)
     v3d_mem_free(device, &context->tile_alloc_mem);
     v3d_mem_free(device, &context->tile_state_mem);
     v3d_mem_free(device, &context->zbuffer_mem);
+    v3d_frame_park_free(device, &context->frame); /* ogles2 */
 
     /* shader_code_mem (draw.c's gl_EnsureShaders) isn't allocated in
      * v3d_context_init -- it's lazily allocated on the first real draw

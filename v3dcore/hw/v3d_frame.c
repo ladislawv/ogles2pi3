@@ -179,6 +179,42 @@ void v3d_frame_end(V3DDevice* device, V3DFrame* frame)
     frame->job_spills = 0;
 }
 
+/* ogles2: see v3d_frame.h. */
+int v3d_frame_park_init(V3DDevice* device, V3DFrame* frame)
+{
+    struct ExecBase* const SysBase = device->sysbase;
+    /* A frame of 64 x 64, one tile, started and flushed: the packets every
+     * job's binning list starts and ends with, as bytes (little-endian). */
+    static const v3d_u8 cl[] = {
+        v3d_OP_NUMBER_OF_LAYERS, 1 - 1,
+        v3d_OP_TILE_BINNING_MODE_CFG, 0, 0, 0, 0, 64 - 1, 0, 64 - 1, 0, /* 64-byte blocks, one 32-bit target */
+        v3d_OP_FLUSH_VCD_CACHE,
+        v3d_OP_OCCLUSION_QUERY_COUNTER, 0, 0, 0, 0, /* none */
+        v3d_OP_START_TILE_BINNING,
+        v3d_OP_FLUSH
+    };
+    v3d_u8* p;
+    v3d_u32 i;
+    ULONG len;
+
+    if (v3d_mem_alloc(device, &frame->park_mem, V3D_PARK_POOL + 64 + 4096) < 0)
+        return -1;
+    frame->park_pool = (v3d_u32)V3D_ALIGN_UP((v3d_uintptr)frame->park_mem.hostptr, 4096);
+    frame->park_list = frame->park_pool + V3D_PARK_POOL;
+    frame->park_end = frame->park_list + sizeof(cl);
+    p = (v3d_u8*)(v3d_uintptr)frame->park_list;
+    for (i = 0; i < sizeof(cl); i++)
+        p[i] = cl[i];
+    len = (ULONG)frame->park_mem.size;
+    CachePreDMA(frame->park_mem.hostptr, &len, 0);
+    return 0;
+}
+
+void v3d_frame_park_free(V3DDevice* device, V3DFrame* frame)
+{
+    v3d_mem_free(device, &frame->park_mem);
+}
+
 void v3d_frame_binning_job_begin(V3DFrame* frame)
 {
     frame->job_spills = 0;
