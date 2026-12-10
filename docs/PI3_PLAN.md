@@ -2469,3 +2469,12 @@ were written on, read that section's "Another machine" first.
    window, 61.1 and 61.3 full screen; boing2026 56.4 (4x MSAA), 57.3 and 56.7 (no MSAA), 64.9 and 65.0 full
    screen, as beta 4's. With `ENV:OGLES2/Buffers` 3 boingocean full screen 59.2 fps, 300 flips, none refused.
    **Owed:** the Pi 3 card's lists (above and at this branch's paragraph), these archives there included.
+
+   **Release 1.5-beta2 (2026-12-10, the developer's request; tag `v1.5-beta2` and a GitHub pre-release on `ladislawv/ogles2pi3`):** the fix of `ogles2`'s
+   issue 7 (`DEVELOPMENT_PLAN.md` §13), the library still 1.5, dated 10.12.2026, the compiler unchanged. Named in README.md,
+   release/ReadMe ("1. New in the 1.5 betas"), GettingStarted and Install-ogles2. `build_release.sh dist sdl`: the six archives and
+   `SHA256SUMS`. **Not to be mixed up with the station's own `LIBS:ogles2.library`, also "1.5-beta2" of 10.12.2026 (370,940 bytes; the
+   release's has 369,952): that one has not the fix and its source is not here.** At the same version it wins over a program's copy, so
+   `beta_run.sh`'s run (`beta-20261210-202232`, the user archive, Pi 4 card) had the release's library held open in memory: all eight
+   runs linked from `shaders/`, nothing compiled, contexts freed (its FAIL is `triangle`'s line naming the installed compiler, as in the
+   runs before). Not run: the demos, SDK and SDL archives, a Pi 3.

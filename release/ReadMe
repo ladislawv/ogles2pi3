@@ -1,4 +1,4 @@
-ogles2.library 1.5 beta 1 (release 1.5-beta1) for AmigaOS 3.x on PiStorm
+ogles2.library 1.5 beta 2 (release 1.5-beta2) for AmigaOS 3.x on PiStorm
 =========================================================================
 
 By Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
@@ -20,7 +20,7 @@ pictures as release 1.3.3. Please report what you find, with the log
 
 Contents
 --------
-   1. New in 1.5 beta 1
+   1. New in the 1.5 betas
    2. New in the 1.4 betas
    3. Requirements
    4. The Raspberry Pi 3
@@ -37,8 +37,26 @@ Contents
   15. Credits
 
 
-1. New in 1.5 beta 1
---------------------
+1. New in the 1.5 betas
+-----------------------
+Beta 2:
+- Fixed, on the Pi 4: while another program was using the GPU, a program
+  drawing with ogles2 could write over part of that program's GPU memory
+  (wrong pictures, a stall or a crash there). All earlier releases have
+  the fault. MiniGL programs and those with an older ogles2 or ogles3
+  can be used before and after ogles2 programs as before.
+  Scenes of many triangles are drawn about 1% slower (32,000 triangles:
+  430 instead of 434 fps); games run as fast as before.
+- The library is still version 1.5, as beta 1's: install this one (see
+  6), or an installed beta 1 is used instead, also by programs with
+  beta 2 in their own drawer.
+
+Beta 2 was tested on the Pi 4 (dEQP-GLES2 as a whole, the regression
+tests, Quake III, Doom 3, MiniGL after ogles2); one of dEQP's 17,181
+cases failed once and not again in 108 repeats. It has not run on a
+Pi 3 yet, where nothing has changed since beta 1.
+
+Beta 1:
 - Full screen without tearing, if you want it: double and triple
   buffering for programs that open their own screen and for SDL2's full
   screen. For the programs you have, switch it on with
@@ -63,8 +81,8 @@ Contents
   The shader compiler is unchanged since 1.4 beta 2; the shaders
   compiled into OGLES2Cache: stay.
 
-Tested on the Pi 4 (the tests of the buffers, the main regression tests,
-Doom 3, Quake III); 1.5 has not run on a Pi 3 yet.
+Beta 1 was tested on the Pi 4 (the tests of the buffers, the main
+regression tests, Doom 3, Quake III); it has not run on a Pi 3 yet.
 
 
 2. New in the 1.4 betas
@@ -168,7 +186,7 @@ binaries are not: a .v3dp file is the Pi 4's, a .vc4p file (with its
   Examples/            four programs with their compiled shaders (see 10)
   SDK/                 headers, import libraries, documentation and the
                        examples' sources, for programmers (only in
-                       ogles2-1.5-beta1-sdk.lha; see 12)
+                       ogles2-1.5-beta2-sdk.lha; see 12)
   LICENSE, licences/   licences and notices
 
 
@@ -320,12 +338,12 @@ it off.
 -------------------
 The SDK comes in two forms:
 
-  ogles2-1.5-beta1-sdk.lha  this archive with SDK/ added
-  ogles2-1.5-beta1-sdk.zip  the SDK alone, for building on a PC with a
+  ogles2-1.5-beta2-sdk.lha  this archive with SDK/ added
+  ogles2-1.5-beta2-sdk.zip  the SDK alone, for building on a PC with a
                             cross compiler
 
 SDL2 and SDL3 with an ogles2 backend are a separate archive,
-ogles2-1.5-beta1-sdl.lha or .zip, which unpacks over the SDK (its
+ogles2-1.5-beta2-sdl.lha or .zip, which unpacks over the SDK (its
 ReadMe-SDL). The SDK holds:
 
   SDK/include   <proto/ogles2.h> (GLES2 and agl*), <libraries/ogles2.h>
