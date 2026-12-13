@@ -5,7 +5,8 @@
 # (the Wi-Fi link drops and may stay down until a reset, and nothing here can reset it then). This
 # script starts it, starts it again after each reboot, and stops it when p6_deqp.sh has ended: it is
 # not in S:User-Startup, or with the PC off the Amiga would reset every minute. NETWATCH_PC: this
-# PC's address on the Amiga's network (not WSL's).
+# PC's address on the Amiga's network (not WSL's); a PC that answers no ping (its firewall) has netwatch reset
+# the Amiga two minutes after each start: the router's address then (2026-12-12), which watches the link as well.
 #
 # Here: every POLL seconds (60) the running group's result files on the station. No growth for STALL
 # seconds (480) while a run is on, a new reset in netwatch's log, or netwatch gone from a station that

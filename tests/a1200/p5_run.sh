@@ -86,6 +86,13 @@ for t in "$@"; do
     # card, release 1.3.3's against this one, 2026-11-07)
     if [ -n "${LIB:-}" ]; then
         cp "$LIB" "$HERE/out/ogles2-$t/libs/ogles2.library" || { echo "$t: no $LIB"; continue; }
+        # and beside the programs in bin/: libs/ is added to LIBS: after the installed one, so a
+        # library installed at the same version or newer ran instead (2026-12-12, the Pi 3 card:
+        # the station's 1.5); OGLES2Open takes PROGDIR:libs/'s when it is the newer
+        if [ -d "$HERE/out/ogles2-$t/bin" ]; then
+            mkdir -p "$HERE/out/ogles2-$t/bin/libs"
+            cp "$LIB" "$HERE/out/ogles2-$t/bin/libs/ogles2.library"
+        fi
     fi
     PKG=$HERE/out/ogles2-$t
     mkdir -p "$PKG/libs"

@@ -206,7 +206,8 @@ and the work queue. Swapping the card means rebooting the Amiga. With the Pi 3 c
   longer than `CHUNK` run in parts, so a lost link costs one part; each part is retried), with
   `tests/a1200/p6_watch.sh` beside it: it starts `tools/netwatch` on the Amiga (pings this PC, resets
   the Amiga after two minutes without a reply; not in `S:User-Startup`, or a PC that is off would reset
-  it every minute), and exits to report a reset (5) or a stall (3), so restart it each time.
+  it every minute; a PC whose firewall answers no ping has it reset the Amiga two minutes after each start:
+  `NETWATCH_PC=<the router>` then), and exits to report a reset (5) or a stall (3), so restart it each time.
   `touch tests/a1200/out/ogles2-m7-1.keep-bin` leaves the station's `bin/` unchecked (each upload
   otherwise reads its 36 MB back for the CRC) and keeps each run's compiled programs in RAM: in the
   package's `cache/` on disk they pile up and made a run three times slower. Delete

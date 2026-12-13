@@ -2478,3 +2478,19 @@ were written on, read that section's "Another machine" first.
    `beta_run.sh`'s run (`beta-20261210-202232`, the user archive, Pi 4 card) had the release's library held open in memory: all eight
    runs linked from `shaders/`, nothing compiled, contexts freed (its FAIL is `triangle`'s line naming the installed compiler, as in the
    runs before). Not run: the demos, SDK and SDL archives, a Pi 3.
+
+   **dEQP-GLES2 on the Pi 3 card with the issue 7 fix (2026-12-12, the developer's request; paused by the developer, not finished):**
+   `p6_deqp.sh` (`BRIDGE_PORT=6804 CHUNK=250`, `LIB` the sync-logging library of `40a4852`/`50a54bb` built as 1.99, so that the station's
+   own unfixed 1.5 did not win; every log "ogles2.library 1.99 init", "the VC4 backend"), `p6_watch.sh` beside it. Summaries
+   `tests/a1200/results/p6-deqp-20261212-1842.txt` and `-2252.txt` (this PC restarted at 22:42; the second from `shaders-random` on).
+   **94 parts, 13,357 of the 17,165 cases: 13,239 passed, 3 failed, 108 not supported, 7 warnings; no reset, no retry.** The three are
+   `clipping.line.wide_line_clip_viewport_{center,corner}` and `clipping.triangle_vertex.clip_three...neg_z`, failed here on 2026-11-06 and
+   in Mesa vc4's baseline (above); every other case as on this card in November (none failed that had not). **Left:** `shaders-struct`,
+   `shaders-swizzles`, `shaders-texture_functions`, `state_query`, `texture`, `uniform_api`, `vertex_arrays` and `multisample` in 4x MSAA
+   (about 3,800 cases).
+   - **Found:** (1) `p5_run.sh`'s `LIB` went only into the package's `libs/`, which `Run-M1` adds to `LIBS:` after the installed one, so a
+     library installed at the same version or newer ran instead: the first start ran the station's 1.5 (one group, deleted). `LIB` now
+     goes into `bin/libs/` too, which `OGLES2Open` takes when it is the newer. (2) This PC (192.168.1.32) answers no ping (its firewall):
+     netwatch reset the Amiga two minutes after each start. `NETWATCH_PC=192.168.1.1`, the router, which watches the Amiga's Wi-Fi link
+     as well. (3) Stopping a run between parts left the next part's `deqp-gles2` running on the Amiga; stopped with Ctrl-C, but with the
+     bridge gone the library had started the station's own `LIBS:v3dglslc`, which ignored Ctrl-C and kept 45 MB: a reboot.
