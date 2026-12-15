@@ -4,7 +4,8 @@
 # file, written by the native v3dglslc (S1, build_host.sh) and by the m68k
 # one under vamos (S2, build_m68k.sh), must be identical byte for byte.
 # The emulations' keys (patches 0016 to 0021: tests/pi3/vc4core/emu_keys.c,
-# built by tests/pi3/vc4core/build.sh into $PI3) are compiled too.
+# built by tests/pi3/vc4core/build.sh into $PI3) are compiled too, and a
+# shader that fits the registers only unscheduled (patch 0023).
 #   usage: [HOSTV=host v3dglslc] compare_vc4p.sh
 set -u
 OUT=${OUT:-$HOME/ogles2-build-pi3/v3dglslc}
@@ -26,6 +27,7 @@ RUNS=(
   "emutex|-b pos,uv -k emu.keys texture.vert texture.frag"
   "emuflat|-k flat_emu.keys flat.vert flat.frag"
   "emumrt|-k mrt.keys flat.vert mrt.frag"
+  "unscheduled|flat.vert product.frag"
 )
 cp "$PI3/emu.keys" "$PI3/flat_emu.keys" "$PI3/mrt.keys" . || echo "no emulation keys in $PI3: build tests/pi3/vc4core first"
 # flat.keys: the keys of the states run's file (as vc4_keys.py writes them).

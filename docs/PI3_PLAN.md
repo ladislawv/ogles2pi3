@@ -2488,13 +2488,35 @@ were written on, read that section's "Another machine" first.
    18 of this card's November runs, all in Mesa vc4's baseline (above: `texture` 11, `clipping` 3, `uniform_api.random.3` and `.79`,
    `multisample.depth` and `.sample_coverage_invert` in 4x MSAA). **One new: `uniform_api.random.23`** ("Compile failed",
    `ogles2-m7-1-20261214-191441`): the compiler on the PC refuses its fragment shader with the link's hints and without them ("Mesa's
-   VC4 compiler could not fit it"), programs `6b568fc3...` and `e46acc6c...`. The same programs compiled on this card on 2026-11-06
-   (`ogles2-m7-1-20261106-215359`: Pass), and Mesa passes the case. Not the issue 7 fix (VC4 runs none of that code). Suspected:
-   `c5acf2a` (2026-11-14), which refuses a link without a fragment variant; before it the link went through and the draw compiled a
-   fragment variant with its own key. Not looked into further.
+   VC4 compiler could not fit it"), program `6b568fc3...` (`.79`'s is `e46acc6c...`). Not the issue 7 fix (VC4 runs none of that
+   code). **Fixed 2026-12-15, with `.3` and `.79`: the entry after this one.**
    - **Found:** (1) `p5_run.sh`'s `LIB` went only into the package's `libs/`, which `Run-M1` adds to `LIBS:` after the installed one, so a
      library installed at the same version or newer ran instead: the first start ran the station's 1.5 (one group, deleted). `LIB` now
      goes into `bin/libs/` too, which `OGLES2Open` takes when it is the newer. (2) This PC (192.168.1.32) answers no ping (its firewall):
      netwatch reset the Amiga two minutes after each start. `NETWATCH_PC=192.168.1.1`, the router, which watches the Amiga's Wi-Fi link
      as well. (3) Stopping a run between parts left the next part's `deqp-gles2` running on the Amiga; stopped with Ctrl-C, but with the
      bridge gone the library had started the station's own `LIBS:v3dglslc`, which ignored Ctrl-C and kept 45 MB: a reboot.
+
+   **`uniform_api.random.23` fixed, and `.3` and `.79` with it (2026-12-15, the developer's request; patch
+   `0023-vc4-unscheduled-fallback.patch`):** the fault was not new. On 2026-11-06 the program linked without a fragment shader (2 variants,
+   352 bytes in `ogles2-m7-1-20261106-215359`'s log, others have 7) and the case passed because it only sets uniforms and draws nothing;
+   since `c5acf2a` such a link fails, as it should. `.79` draws, so it failed both times; `.3`'s vertex shader is the one that did not fit,
+   which the check for a fragment variant does not see ("no shader for this primitive; nothing drawn").
+   - **Cause:** "Failed to register allocate". Mesa's vc4 cannot spill, and `qir_schedule_instructions`, meant to lower the register
+     pressure, raised it: bottom-up, at equal cost, it follows the deepest chain, so a long product of comparisons has every term's tree
+     opened before one is closed (200 values live at once; the GPU has 67 places).
+   - **Fix:** after the threaded and the single-threaded try, a third one unscheduled, in NIR's order, with a uniform loaded right before
+     each use that needs it in a temporary (`qir_lower_uniforms` loads it once at the block's start and counts on the scheduler to move
+     it). `.23`: 1,348 instructions, `.79`: 918 and 937, `.3`'s vertex shader 1,643. Only shaders that did not fit change.
+   - **Checked:** on the Pi 3 card the whole `uniform_api` group, **1,267 of 1,267 passed** (`ogles2-m7-1-20261215-151929`, the PC
+     compiling; `.3` and `.79` are in Mesa's list of vc4's failures). Its 423 programs with the old compiler and the new: the three
+     differ, 420 `.vc4p` and all 505 `.v3dp`/`.v3dw` are identical. In the whole dEQP run of 12-12 to 12-14 no other program met this
+     limit, so by the logs the list's failures are now 16 (not run whole again). Host and m68k compilers: 10 of 10
+     `.vc4p` and 8 of 8 `.v3dp` identical; the Pi 4's output 54 of 54 as before. The Amiga's own compiler, run on the station without
+     the PC: the three programs' files as the PC's, about 30 s each (1,300 to 2,600 instructions and the hints' variants). That is not
+     the third try: under vamos the old compiler took 23 to 31 s to fail on them (and the library asks it twice), the new one 30 to 39 s.
+   - Right after those compiles the station left the network during a 19 MB upload (2026-12-15, 15:28; first "connection refused", then
+     no ping). It was back at 15:44, newly booted (by itself or by hand is
+     not known). The same three compiles twice more after it, without an upload: same files, free memory within 4 KB, the station up
+     for the three minutes watched after. So not laid to the compiler; not explained.
+   - New in `compare_vc4p.sh`: `tests/pi3/ref/shaders/product.frag`, which the old compiler cannot fit.

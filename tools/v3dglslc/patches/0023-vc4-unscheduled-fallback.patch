@@ -1,0 +1,132 @@
+ogles2: a vc4 shader that does not fit the registers is compiled once more
+in the order its instructions come in (docs/PI3_PLAN.md §10, 2026-12-15).
+Mesa's vc4 has no spilling: register allocation fails, the variant is left
+out and nothing is drawn. qir_schedule_instructions, which is to lower the
+pressure, can raise it: working upwards it follows the deepest chain when
+the choices cost the same, so a long product of comparisons has all its
+terms' trees opened before one is closed (200 values live at once in
+dEQP-GLES2's uniform_api.random.23). After the threaded and the single-
+threaded try fail, a third keeps NIR's order (keep_order), and loads a
+uniform right before each use that needs it in a temporary instead of once
+at the block's start, which only the scheduler would have moved down
+(uniform_api.random.3's vertex shader). A shader that fits as before has the
+same code as before. Fixes uniform_api.random.3, .23 and .79 (3 and 79 are
+in Mesa's list of vc4's known failures).
+
+--- a/src/gallium/drivers/vc4/vc4_program.c
++++ b/src/gallium/drivers/vc4/vc4_program.c
+@@ -2418,7 +2418,7 @@
+ 
+ static struct vc4_compile *
+ vc4_shader_ntq(struct vc4_context *vc4, enum qstage stage,
+-               struct vc4_key *key, bool fs_threaded)
++               struct vc4_key *key, bool fs_threaded, bool keep_order)
+ {
+         struct vc4_compile *c = qir_compile_init();
+ 
+@@ -2431,6 +2431,7 @@
+         c->variant_id =
+                 p_atomic_inc_return(&key->shader_state->compiled_variant_count);
+         c->fs_threaded = fs_threaded;
++        c->keep_order = keep_order;
+ 
+         c->key = key;
+         switch (stage) {
+@@ -2577,7 +2578,8 @@
+         qir_optimize(c);
+         qir_lower_uniforms(c);
+ 
+-        qir_schedule_instructions(c);
++        if (!c->keep_order)
++                qir_schedule_instructions(c);
+         qir_emit_uniform_stream_resets(c);
+ 
+         if (VC4_DBG(QIR)) {
+@@ -2914,11 +2916,21 @@
+         if (entry && !vc4_compiled_variant_hook)
+                 return entry->data;
+ 
+-        struct vc4_compile *c = vc4_shader_ntq(vc4, stage, key, try_threading);
++        struct vc4_compile *c = vc4_shader_ntq(vc4, stage, key, try_threading, false);
+         /* If the FS failed to compile threaded, fall back to single threaded. */
+         if (try_threading && c->failed) {
+                 qir_compile_destroy(c);
+-                c = vc4_shader_ntq(vc4, stage, key, false);
++                c = vc4_shader_ntq(vc4, stage, key, false, false);
++        }
++        /* ogles2 (patch 0023): and if it does not fit the registers, once
++         * more with its instructions in the order they come in:
++         * qir_schedule_instructions may open every branch of a long sum or
++         * product before it closes one (dEQP-GLES2's uniform_api.random.23:
++         * 200 values live at once).
++         */
++        if (c->failed) {
++                qir_compile_destroy(c);
++                c = vc4_shader_ntq(vc4, stage, key, false, true);
+         }
+ 
+         shader = rzalloc(NULL, struct vc4_compiled_shader);
+--- a/src/gallium/drivers/vc4/vc4_qir.h
++++ b/src/gallium/drivers/vc4/vc4_qir.h
+@@ -536,6 +536,11 @@
+         bool last_thrsw_at_top_level;
+ 
+         bool failed;
++
++        /* ogles2 (patch 0023): the last try, after register allocation
++         * failed: the instructions stay in NIR's order, not scheduled.
++         */
++        bool keep_order;
+ };
+ 
+ /* Special nir_load_input intrinsic index for loading the current TLB
+--- a/src/gallium/drivers/vc4/vc4_qir_lower_uniforms.c
++++ b/src/gallium/drivers/vc4/vc4_qir_lower_uniforms.c
+@@ -161,6 +161,36 @@
+                                 if (count <= 1)
+                                         continue;
+ 
++                                /* ogles2 (patch 0023): when the instructions
++                                 * keep their order (vc4_shader_ntq), nothing
++                                 * moves a load down from the block's start to
++                                 * its uses, so each use gets its own, right
++                                 * before it.
++                                 */
++                                if (c->keep_order) {
++                                        mov = NULL;
++                                        for (int i = 0; i < nsrc; i++) {
++                                                if (!is_lowerable_uniform(inst, i) ||
++                                                    inst->src[i].index != max_index)
++                                                        continue;
++                                                if (!mov) {
++                                                        mov = qir_inst(QOP_MOV, qir_get_temp(c),
++                                                                       unif, c->undef);
++                                                        list_addtail(&mov->link, &inst->link);
++                                                        c->defs[mov->dst.index] = mov;
++                                                }
++                                                inst->src[i] = mov->dst;
++                                                remove_uniform(ht, unif);
++                                        }
++                                        if (mov && --count <= 1) {
++                                                for (int i = 0; i < nsrc; i++) {
++                                                        if (is_lowerable_uniform(inst, i))
++                                                                remove_uniform(ht, inst->src[i]);
++                                                }
++                                        }
++                                        continue;
++                                }
++
+                                 /* If the block doesn't have a load of the
+                                  * uniform yet, add it.  We could potentially
+                                  * do better and CSE MOVs from multiple blocks
+--- a/src/gallium/drivers/vc4/vc4_register_allocate.c
++++ b/src/gallium/drivers/vc4/vc4_register_allocate.c
+@@ -437,7 +437,7 @@
+ 
+         bool ok = ra_allocate(g);
+         if (!ok) {
+-                if (!c->fs_threaded) {
++                if (c->keep_order) {
+                         mesa_loge("Failed to register allocate:");
+                         qir_dumpe(c);
+                 }
