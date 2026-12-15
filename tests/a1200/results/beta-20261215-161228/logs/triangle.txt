@@ -1,0 +1,17 @@
+   184 close (count 2)
+   185 open (count 3)
+   186 display: render bitmap at 0x0A5405EC, 1280 bytes a row: in memory the GPU reaches
+   187 display: application window, 320x240, BGRA
+   188 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+   189 aglCreateContext2: context 0x0831BD8C, 320x240
+   190 glLinkProgram: PROGDIR:shaders/12f7f653e42be825b9b516eb.vc4p (4 variants, 1160 bytes of code)
+   191 job: frame 1: clear 3 load 0 store 1, depth 0xFFFFFF stencil 0
+   192 job: the display's bitmap (0x0A5405EC) does not start on 16 bytes or is outside the GPU's memory: drawn into a buffer of the context's and copied (logged once a context)
+   193 job: frame 2: clear 3 load 0 store 1, depth 0xFFFFFF stencil 0
+   194 aglDestroyContext: context 0x0831BD8C: freeing
+   195 device: context freed, 3977216 bytes of GPU memory still in use
+   196 aglDestroyContext: context 0x0831BD8C (2470 frames, 0 dropped, 0 binning blocks added)
+   197 timing: 2470 jobs, each on average: 283 us of CPU work before its flush, 28 us waiting for binning, 1025 us for the render
+   198 timing: and in each flush 155 us building the render list, 75 us for the CPU cache before the GPU, 137 us after
+   199 timing: 2470 swaps, 2758 us from one to the next on average, 960 us of it presenting
+   200 timing: per frame 1 draws, 198 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D

@@ -1,0 +1,25 @@
+     1 ogles2.library 1.5 init
+     2 open (count 1)
+     3 open (count 2)
+     4 device: a VideoCore IV (the device tree): the VC4 backend
+     5 vc4core: device tree: /soc 0x7e000000 -> 0xf2000000; RAM 0x00000000 is bus 0xc0000000; mailbox at 0xf200b880, 3D core at 0xf2c00000, timer at 0xf2003000; 1 RAM range(s), the first 0x01000000-0x2e000000
+     6 vc4core: mailbox: the ARM's memory 0x00000000-0x3e000000 (68k), reached by the GPU
+     7 vc4core: mailbox: the VideoCore's memory 0x3e000000-0x40000000 (68k), reached by the GPU
+     8 vc4core: V3D 2.1: 3 slices of 4 QPUs, VPM 12 KB
+     9 device: VC4 taken over
+    10 display: render bitmap at 0x09694C6C, 1280 bytes a row: in memory the GPU reaches
+    11 display: application window, 320x240, BGRA
+    12 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+    13 aglCreateContext2: context 0x084EDC74, 320x240
+    14 compiler: CaffeineOS:Libs/v3dglslc, 19304900 bytes, id B925966D
+    15 glLinkProgram: PROGDIR:shaders/12f7f653e42be825b9b516eb.vc4p (4 variants, 1160 bytes of code)
+    16 job: frame 1: clear 3 load 0 store 1, depth 0xFFFFFF stencil 0
+    17 job: the display's bitmap (0x09694C6C) does not start on 16 bytes or is outside the GPU's memory: drawn into a buffer of the context's and copied (logged once a context)
+    18 job: frame 2: clear 3 load 0 store 1, depth 0xFFFFFF stencil 0
+    19 aglDestroyContext: context 0x084EDC74: freeing
+    20 device: context freed, 0 bytes of GPU memory still in use
+    21 aglDestroyContext: context 0x084EDC74 (2406 frames, 0 dropped, 0 binning blocks added)
+    22 timing: 2406 jobs, each on average: 286 us of CPU work before its flush, 25 us waiting for binning, 1044 us for the render
+    23 timing: and in each flush 153 us building the render list, 74 us for the CPU cache before the GPU, 145 us after
+    24 timing: 2406 swaps, 2777 us from one to the next on average, 968 us of it presenting
+    25 timing: per frame 1 draws, 211 us in them; in all 0 ms in glBuffer(Sub)Data, 0 ms in glTex(Sub)Image2D

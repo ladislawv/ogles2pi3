@@ -1320,13 +1320,11 @@ swap on the HVS's frame counter) for the Pi 4 card (the Pi 3 card's postponed): 
 "Plan: ogles3's 16-bit upload fixes", "Plan: ogles3's vsync fix" and "Release 1.4-beta3". Since then
 (2026-12-02, released as 1.4-beta4's archives the same day): ogles3's colour undefined after `aglSwapBuffers`
 (`OGLES2_CCT_PISTORM_SWAP_BEHAVIOR`, destroyed by default but for an application's bitmap; Quake III at
-1920x1080 9 % faster on the Pi 4 card), the last two entries below; its Pi 3 card runs owed. **Owed:** the
-Pi 3 card (postponed by the developer: the upload package, dEQP-GLES2's `texture` and `fbo`, the
-regression packages, m6-9 with the wait as before), `vsync-3` (the developer watching), Quake III with
-`r_swapInterval 1`, the Pi 3 card's vsync (step 3, postponed). **The screen buffers and the library 1.5
-(2026-12-05 to 12-08, released as 1.5-beta1; `DEVELOPMENT_PLAN.md` §7.2 from "Page flipping revisited" on) have run on
-the Pi 4 card only; owed on the Pi 3 card:** `m6-9` (`WAYS=0`; `auto` keeps one buffer there: way 11 fails by
-design, way 12 allows for it) and the regression packages.
+1920x1080 9 % faster on the Pi 4 card), the last two entries of that day below. The screen buffers and the library 1.5 (2026-12-05 to 12-08, released as
+1.5-beta1; `DEVELOPMENT_PLAN.md` §7.2 from "Page flipping revisited" on). **All of it has run on the Pi 3 card since
+(2026-12-12 to 12-15: dEQP-GLES2 whole, the regression packages, `m6-9`; "Release 1.5-beta3", the last entry below).
+Still owed there:** the upload package, `p5-1`, Quake III with `r_swapInterval 1` and
+with the colour destroyed against preserved, the card's own vsync (step 3, postponed).
 
 How to work on the card: CONTRIBUTING.md, "The Pi 3 card and the amigent station" (packages with
 `p5_run.sh`, dEQP with `p6_deqp.sh` and `p6_watch.sh`, why a program compiles at a draw with
@@ -2520,3 +2518,32 @@ were written on, read that section's "Another machine" first.
      not known). The same three compiles twice more after it, without an upload: same files, free memory within 4 KB, the station up
      for the three minutes watched after. So not laid to the compiler; not explained.
    - New in `compare_vc4p.sh`: `tests/pi3/ref/shaders/product.frag`, which the old compiler cannot fit.
+
+   **Release 1.5-beta3 (2026-12-15, the developer's request; tag `v1.5-beta3` and a GitHub pre-release on `ladislawv/ogles2pi3`):** the compiler of
+   `039f49d` (patch 0023, above; stamp `20261215-145411 039f49de85b3`), the library beta 2's code, still 1.5, dated 15.12.2026. Named in
+   README.md, release/ReadMe ("1. New in the 1.5 betas"), GettingStarted, Install-ogles2, `ogles2.doc`. `build_release.sh dist sdl`: the
+   six archives and `SHA256SUMS`.
+   - **The Pi 3 card's list for 1.5, run before it** (the library of `40a4852` as 1.99, the PC compiling): m1-9 26 PASS, m2-4 152, m2-5's
+     14 pictures identical to this card's of November (`ogles2-m2-5-20261107-095857`), m4-1 193, m5-1 261, m6-6 395, m7-6 36
+     (as always there), m8-1 12, none failed. `m6-9` (`WAYS=0`): two buffers 30 fps, three 60, as on the Pi 4; first 8 FAIL, all the
+     test's: it took the Pi 3 for a Pi 4 by "V3D" in `GL_RENDERER` ("VideoCore IV V3D 2.1") and wanted three buffers from `auto`, which
+     keeps one there. Fixed in `m6_vsync.c` (way 11 knows it now too): 26 PASS (`ogles2-m6-9-20261215-160351`).
+   - **Vsync on the Pi 3 card (2026-12-15, `WaitBOVP` as before; step 3 still postponed), the library from the programs' own
+     `libs/`, `LIBS:` not touched:** `VsyncTest` (`vsync-pi3-20261215-170535`), swaps of 32 ms or more: no work 1 of 540, 5 ms of work
+     1 of 1,740, with a busy task 1 of 1,740, 15 ms of work 25 of 1,140 (nearly a whole refresh). The bar of `m6_vsync`, the
+     developer watching: vsync switched on, from the start and three buffers smooth (60 fps), two buffers jerky (30 fps), as
+     on the Pi 4. Not run: `vsync-2` and `vsync-4` (they compare the old wait with the Pi 4's new one), `vsync_probe` and
+     `vsync_watch` (they wait for the HVS's frame counter at the Pi 4's place, not checked on a Pi 3: without one they would never
+     return).
+   - **The archives on the Pi 3 card:** `beta_run.sh`'s steps from WSL, the release's library held open in memory (the station's own 1.5 is
+     in `LIBS:`): user `beta-20261215-160907`, demos `-161228`. Every link from `shaders/`, nothing compiled, no closest variant;
+     boingocean 16.3 fps in a window, 19.9 full screen; boing2026 11.4 (4x MSAA), 11.7 (no MSAA), 15.9 full screen.
+   - **One fault, not explained:** in the user archive's run `boing2026 TOUR` did not end: its task gone, its window, its context
+     (3,977,216 bytes of GPU memory) and one open of the library left, no crash window seen. Not again: the demos archive's run
+     after it, 8 tours alone and the whole sequence 4 times more (32 runs), every context freed with 0 bytes left; nor in November.
+     It came after the regression packages in the same session, which the repeats did not have. If it comes back: leave the crash window
+     open and note its PC.
+   - The station left the network twice that day during an upload (15:28, 19 MB; 16:30, 370 KB, a minute after a reboot) and came
+     back newly booted each time (by itself or by hand is not known); nothing of ogles2 ran then.
+   - **Owed on the Pi 3 card still:** the upload package, `p5-1`, Quake III with `r_swapInterval 1` and
+     destroyed against preserved.

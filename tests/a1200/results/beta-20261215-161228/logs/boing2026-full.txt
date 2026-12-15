@@ -1,0 +1,27 @@
+   332 close (count 2)
+   333 open (count 3)
+   334 display: mode 0x50031200 has pixel format 9, needs 32-bit BGRA or RGBA
+   335 aglCreateContext2: failed, error 4
+   336 display: mode 0x50031201 has pixel format 10, needs 32-bit BGRA or RGBA
+   337 aglCreateContext2: failed, error 4
+   338 display: render bitmap at 0x395E9000, 2560 bytes a row: in memory the GPU reaches
+   339 display: fullscreen, 640x480, BGRA
+   340 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+   341 aglCreateContext2: context 0x08330FC4, 640x480
+   342 glLinkProgram: PROGDIR:shaders/b56f2c8490fb9919273d3526.vc4p (6 variants, 32000 bytes of code)
+   343 glLinkProgram: PROGDIR:shaders/5c2099f534924f5643bb4e21.vc4p (4 variants, 46280 bytes of code)
+   344 glLinkProgram: PROGDIR:shaders/869b8c574e15ca111268d3bb.vc4p (5 variants, 1704 bytes of code)
+   345 glLinkProgram: PROGDIR:shaders/25e2829ecb32c8c5720cf187.vc4p (5 variants, 1368 bytes of code)
+   346 glLinkProgram: PROGDIR:shaders/8e8e58e549d79085f8ad5002.vc4p (4 variants, 704 bytes of code)
+   347 glLinkProgram: PROGDIR:shaders/a96c30151df51cf156068de8.vc4p (5 variants, 3784 bytes of code)
+   348 job: frame 1: clear 3 load 0 store 2, depth 0xFFFFFF stencil 0
+   349 job: frame 2: clear 3 load 0 store 2, depth 0xFFFFFF stencil 0
+   350 texture 0 sampled while incomplete or not stored: it reads black (logged once a texture)
+   351 texture 3 changed after a draw used it in the same frame: renamed (logged once)
+   352 aglDestroyContext: context 0x08330FC4: freeing
+   353 device: context freed, 3977216 bytes of GPU memory still in use
+   354 aglDestroyContext: context 0x08330FC4 (1500 frames, 0 dropped, 0 binning blocks added)
+   355 timing: 1500 jobs, each on average: 5844 us of CPU work before its flush, 24 us waiting for binning, 4797 us for the render
+   356 timing: and in each flush 193 us building the render list, 73 us for the CPU cache before the GPU, 1 us after
+   357 timing: 150 swaps, 62671 us from one to the next on average, 4 us of it presenting
+   358 timing: per frame 19 draws, 7405 us in them; in all 0 ms in glBuffer(Sub)Data, 7 ms in glTex(Sub)Image2D

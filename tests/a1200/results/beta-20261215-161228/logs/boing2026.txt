@@ -1,0 +1,23 @@
+   286 close (count 2)
+   287 open (count 3)
+   288 display: render bitmap at 0x0C5B312C, 2560 bytes a row: in memory the GPU reaches
+   289 display: application window, 640x480, BGRA
+   290 aglCreateContext2: the colour destroyed by aglSwapBuffers (the default)
+   291 aglCreateContext2: context 0x0831B31C, 640x480
+   292 glLinkProgram: PROGDIR:shaders/b56f2c8490fb9919273d3526.vc4p (6 variants, 32000 bytes of code)
+   293 glLinkProgram: PROGDIR:shaders/5c2099f534924f5643bb4e21.vc4p (4 variants, 46280 bytes of code)
+   294 glLinkProgram: PROGDIR:shaders/869b8c574e15ca111268d3bb.vc4p (5 variants, 1704 bytes of code)
+   295 glLinkProgram: PROGDIR:shaders/25e2829ecb32c8c5720cf187.vc4p (5 variants, 1368 bytes of code)
+   296 glLinkProgram: PROGDIR:shaders/8e8e58e549d79085f8ad5002.vc4p (4 variants, 704 bytes of code)
+   297 glLinkProgram: PROGDIR:shaders/a96c30151df51cf156068de8.vc4p (5 variants, 3784 bytes of code)
+   298 job: frame 1: clear 3 load 0 store 2, depth 0xFFFFFF stencil 0
+   299 job: frame 2: clear 3 load 0 store 2, depth 0xFFFFFF stencil 0
+   300 texture 0 sampled while incomplete or not stored: it reads black (logged once a texture)
+   301 job: the display's bitmap (0x0C5B312C) does not start on 16 bytes or is outside the GPU's memory: drawn into a buffer of the context's and copied (logged once a context)
+   302 aglDestroyContext: context 0x0831B31C: freeing
+   303 device: context freed, 3977216 bytes of GPU memory still in use
+   304 aglDestroyContext: context 0x0831B31C (1500 frames, 0 dropped, 0 binning blocks added)
+   305 timing: 1500 jobs, each on average: 6946 us of CPU work before its flush, 27 us waiting for binning, 6791 us for the render
+   306 timing: and in each flush 238 us building the render list, 77 us for the CPU cache before the GPU, 12 us after
+   307 timing: 150 swaps, 87653 us from one to the next on average, 3153 us of it presenting
+   308 timing: per frame 19 draws, 7853 us in them; in all 0 ms in glBuffer(Sub)Data, 8 ms in glTex(Sub)Image2D

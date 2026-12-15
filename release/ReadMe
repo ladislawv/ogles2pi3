@@ -1,4 +1,4 @@
-ogles2.library 1.5 beta 2 (release 1.5-beta2) for AmigaOS 3.x on PiStorm
+ogles2.library 1.5 beta 3 (release 1.5-beta3) for AmigaOS 3.x on PiStorm
 =========================================================================
 
 By Ladislav Vojnic (ladislawv), Aleksandar Vojnic (R-Typer)
@@ -39,6 +39,24 @@ Contents
 
 1. New in the 1.5 betas
 -----------------------
+Beta 3:
+- Fixed, on a Pi 3 or Zero 2 W: some large shaders did not compile
+  ("cannot run this fragment shader"), or their program linked and drew
+  nothing. They need more registers than the GPU has when the compiler
+  reorders them; such a shader is now compiled once more in the order it
+  was written. All other shaders compile to the same code as before, on
+  both Pis. A shader that really needs too many values at once still
+  fails with the reason.
+- New is the shader compiler, LIBS:v3dglslc; the library works as beta
+  2's. Install both (see 6). The shaders compiled into OGLES2Cache:
+  stay; if a program that drew nothing on a Pi 3 still does, delete the
+  files in OGLES2Cache: once.
+
+Beta 3 was tested on a Pi 3, the first time for a 1.5: dEQP-GLES2 as a
+whole with beta 2's compiler and its uniform_api group with the new one
+(1,267 of 1,267), the main regression tests, full screen with two and
+three buffers. On a Pi 4 the compiler's output is the same as before.
+
 Beta 2:
 - Fixed, on the Pi 4: while another program was using the GPU, a program
   drawing with ogles2 could write over part of that program's GPU memory
@@ -48,13 +66,12 @@ Beta 2:
   Scenes of many triangles are drawn about 1% slower (32,000 triangles:
   430 instead of 434 fps); games run as fast as before.
 - The library is still version 1.5, as beta 1's: install this one (see
-  6), or an installed beta 1 is used instead, also by programs with
-  beta 2 in their own drawer.
+  6), or an installed beta 1 is used instead, also by programs with a
+  newer beta in their own drawer.
 
 Beta 2 was tested on the Pi 4 (dEQP-GLES2 as a whole, the regression
 tests, Quake III, Doom 3, MiniGL after ogles2); one of dEQP's 17,181
-cases failed once and not again in 108 repeats. It has not run on a
-Pi 3 yet, where nothing has changed since beta 1.
+cases failed once and not again in 108 repeats.
 
 Beta 1:
 - Full screen without tearing, if you want it: double and triple
@@ -82,7 +99,7 @@ Beta 1:
   compiled into OGLES2Cache: stay.
 
 Beta 1 was tested on the Pi 4 (the tests of the buffers, the main
-regression tests, Doom 3, Quake III); it has not run on a Pi 3 yet.
+regression tests, Doom 3, Quake III).
 
 
 2. New in the 1.4 betas
@@ -186,7 +203,7 @@ binaries are not: a .v3dp file is the Pi 4's, a .vc4p file (with its
   Examples/            four programs with their compiled shaders (see 10)
   SDK/                 headers, import libraries, documentation and the
                        examples' sources, for programmers (only in
-                       ogles2-1.5-beta2-sdk.lha; see 12)
+                       ogles2-1.5-beta3-sdk.lha; see 12)
   LICENSE, licences/   licences and notices
 
 
@@ -338,12 +355,12 @@ it off.
 -------------------
 The SDK comes in two forms:
 
-  ogles2-1.5-beta2-sdk.lha  this archive with SDK/ added
-  ogles2-1.5-beta2-sdk.zip  the SDK alone, for building on a PC with a
+  ogles2-1.5-beta3-sdk.lha  this archive with SDK/ added
+  ogles2-1.5-beta3-sdk.zip  the SDK alone, for building on a PC with a
                             cross compiler
 
 SDL2 and SDL3 with an ogles2 backend are a separate archive,
-ogles2-1.5-beta2-sdl.lha or .zip, which unpacks over the SDK (its
+ogles2-1.5-beta3-sdl.lha or .zip, which unpacks over the SDK (its
 ReadMe-SDL). The SDK holds:
 
   SDK/include   <proto/ogles2.h> (GLES2 and agl*), <libraries/ogles2.h>
@@ -368,14 +385,18 @@ the releases before them: https://github.com/ladislawv/ogles2).
 13. Conformance
 ---------------
 The Khronos dEQP-GLES2 must-pass list (17,165 cases), run on an A1200
-with 1.4 beta 1's library (not repeated as a whole since):
+with 1.4 beta 1's library. Repeated with 1.5 beta 2's the results were
+the same but for one more failure on each: on the Pi 4 one that did not
+come back, on the Pi 3 uniform_api.random.23, fixed in beta 3.
 
   Pi 4  all pass except 25 cube-map cases (the GPU always filters cube
         maps seamlessly, as GLES 3 requires) and 6 timing and quality
         warnings
   Pi 3  17,047 pass; 18 fail, each also failing with Mesa's own
         VideoCore IV driver on Linux on the same Pi (which passes
-        16,906); 92 are not supported (sizes and formats the GPU lacks)
+        16,906); 92 are not supported (sizes and formats the GPU lacks).
+        Two of the 18 (uniform_api.random.3 and .79) pass since 1.5
+        beta 3
 
 The SDK's ogles2.doc lists the deviations.
 

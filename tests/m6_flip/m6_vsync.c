@@ -231,6 +231,20 @@ static ULONG light_fps(int way, int seconds)
     return n / seconds;
 }
 
+/* Whether auto goes to three buffers on this GPU: the Pi 4's only. The Pi 3's
+ * GL_RENDERER, "VideoCore IV V3D 2.1", has "V3D" in it too. */
+static int auto_flips(void)
+{
+    return strstr((const char *)glGetString(GL_RENDERER), "VideoCore IV") == 0;
+}
+
+/* What way 11 expects after heavy frames: the refresh rate with three buffers, one
+ * buffer's on a GPU where auto stays at one. */
+static int after_heavy(ULONG fps)
+{
+    return auto_flips() ? fps <= 100 : fps > 200;
+}
+
 /* A context with ENV:OGLES2/Buffers auto, the variable put back. */
 static void *open_auto(ULONG mode)
 {
@@ -300,8 +314,9 @@ static void auto_check(ULONG mode)
     check(!bad && px[0] > 200 && px[1] < 50 && px[2] < 50, msg);
     three = light_fps(11, 3);
     sprintf(msg, "auto: light frames %lu fps (one buffer), heavy ones %lu us each, light ones after them %lu fps "
-            "(three: the refresh rate)", (unsigned long)one, (unsigned long)(t0 / HEAVY), (unsigned long)three);
-    check(one > 200 && three <= 100, msg);
+            "(%s)", (unsigned long)one, (unsigned long)(t0 / HEAVY), (unsigned long)three,
+            auto_flips() ? "three: the refresh rate" : "one buffer");
+    check(one > 200 && after_heavy(three), msg);
     glDeleteProgram(smooth);
     aglDestroyContext(ctx);
 }
@@ -347,16 +362,18 @@ static void load_check(ULONG mode)
     check(made > 200 && files > 200, msg);
     slow_frames(40, 30000, 2);
     same = light_fps(11, 1);
-    sprintf(msg, "auto: light frames %lu fps after 40 of 30 ms with the same texture (three)", (unsigned long)same);
-    check(same <= 100, msg);
+    sprintf(msg, "auto: light frames %lu fps after 40 of 30 ms with the same texture (%s)", (unsigned long)same,
+            auto_flips() ? "three" : "one buffer");
+    check(after_heavy(same), msg);
     glDeleteProgram(smooth);
     aglDestroyContext(ctx);
     if (!(ctx = open_auto(mode)))
         return;
     slow_frames(300, 20000, 1);
     same = light_fps(11, 1);
-    sprintf(msg, "auto: light frames %lu fps after 300 of 20 ms with a new texture each (three)", (unsigned long)same);
-    check(same <= 100 && glGetError() == GL_NO_ERROR, msg);
+    sprintf(msg, "auto: light frames %lu fps after 300 of 20 ms with a new texture each (%s)", (unsigned long)same,
+            auto_flips() ? "three" : "one buffer");
+    check(after_heavy(same) && glGetError() == GL_NO_ERROR, msg);
     glDeleteProgram(smooth);
     aglDestroyContext(ctx);
 }
@@ -448,7 +465,7 @@ static void window_check(ULONG mode, const char *buffers)
     if (ctx) {
         aglMakeCurrent(ctx);
         /* auto keeps one buffer on the Pi 3 */
-        flips = strcmp(buffers, "auto") != 0 || strstr((const char *)glGetString(GL_RENDERER), "V3D") != 0;
+        flips = strcmp(buffers, "auto") != 0 || auto_flips();
         window_frames(1, 0, 0, s, one);
         for (k = 0; k < 2; k++) {
             ScreenToFront(s);
