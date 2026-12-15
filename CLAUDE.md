@@ -7,9 +7,10 @@ testing on the Amiga, conventions, traps) and [`docs/DEVELOPMENT_PLAN.md`](docs/
 §13 (status; its "Next" list is the work queue). This repository (`ogles2pi3`) adds the
 Raspberry Pi 3 and Zero 2 W (VideoCore IV, the same chip) to `ogles2`: one `ogles2.library` and one `v3dglslc` for the Pi 4
 (V3D 4.2) and the Pi 3. For that work read [`docs/PI3_PLAN.md`](docs/PI3_PLAN.md) first; its §10
-is the work queue, and starts with where it stands and what is next (2026-11-07: the Pi 3 side done,
-the Pi 4 card's regression done; next P7, which waits for the developer's go-ahead). It is done here until finished and tested, then goes into `ogles2` (PI3_PLAN
-PD8); nothing is pushed to `ogles2` or `ogles3` from here before that. The Pi 4 must keep
+is the work queue, and starts with where it stands and what is next. Work on branch
+**`ogles2pi3-beta`** (2026-12-15: released as 1.5-beta3, both cards working; one fault open, the
+`boing2026` tour on the Pi 3; `main` is behind). The work goes into `ogles2` when the owner says
+so (P7, PI3_PLAN PD8); nothing is pushed to `ogles2` from here before that. The Pi 4 must keep
 behaving as release 1.3.3 (PI3_PLAN §5.1).
 
 ## Build machine
@@ -21,8 +22,9 @@ by `bash release/build_release.sh` (CONTRIBUTING.md, "Building"; `sdl` adds the 
 committed archives in `release/dist/` (only when a release changes: ~10 MB of history each). Set it up with the scripts in
 [`dev/host-setup/`](dev/host-setup/README.md) in the order its README gives (the toolchains
 take hours). Ports fetch their own sources at pinned commits on first build (gl4es, SDL2/3,
-Quake III: `ports/ioq3/sources.sh`). `ogles2` and `ioq3-amiga` are private GitHub
-repositories: git in WSL needs credentials (CONTRIBUTING.md, "Access").
+Quake III: `ports/ioq3/sources.sh`). The repositories are public but for `amigent`, the Pi 3
+station's fork: git in WSL needs credentials for it and for pushing (CONTRIBUTING.md, "Access").
+After pulling, apply any new `tools/v3dglslc/patches/` to the Mesa tree and rebuild both compilers.
 
 ## Rules
 
@@ -55,6 +57,8 @@ repositories: git in WSL needs credentials (CONTRIBUTING.md, "Access").
   The station cannot answer the installer's questions: `Execute Install-ogles2 ALL`.
 - Quake III keeps settings in `home/baseq3/q3config.cfg` between runs: delete it for a clean
   comparison. A timedemo's sound is garbled by nature (it runs faster than real time).
+- Never run `vsync_probe` or `vsync_watch` (packages `vsync-1`, `vsync-4`) on the Pi 3 card: they wait
+  for the Pi 4's display counter and may never return.
 - The Pi 3 card's station (amigentd): one batch at a time (four command channels, a fifth
   pushes one out); a run killed on the PC keeps running on the Amiga (`amigent-ctl abort` or
   reboot); transfers in 8 KB pieces (larger ones dropped the Wi-Fi link); a run started with a

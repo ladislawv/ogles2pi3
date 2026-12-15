@@ -23,9 +23,8 @@ station's large-reply stall, postponed) is in §13's "Next" list.
 
 This repository (`ogles2pi3`) adds the Raspberry Pi 3 and Zero 2 W (VideoCore IV, one chip) beside the Pi 4: its plan
 and status are [`docs/PI3_PLAN.md`](docs/PI3_PLAN.md): §10 starts with where it stands and what
-is next (2026-11-07: the Pi 3 side finished and tested on the card, dEQP-GLES2 within Mesa vc4's
-baseline; the Pi 4 card's regression done against 1.3.3; next P7, the merge into `ogles2`). Testing with the
-Pi 3 card: "The Pi 3 card and the amigent station" below.
+is next. The branch to work on is `ogles2pi3-beta` (2026-12-15: released as 1.5-beta3; `main` is behind it):
+`git clone`, `git checkout ogles2pi3-beta`, `git submodule update --init`. Testing with the Pi 3 card: "The Pi 3 card and the amigent station" below.
 
 ## Setting up a build machine
 
@@ -42,7 +41,8 @@ share a build directory; P7 of `docs/PI3_PLAN.md` returns to `~/ogles2-build`).
    `for p in tools/v3dglslc/patches/*.patch; do git -C ~/mesa-build/mesa apply "$p"; done`
    (the v3dglslc builds expect them in that tree), then the v3dglslc steps of the README's
    Building section, for the shader compiler (needed for anything that compiles GLSL,
-   including the corpus and `make test-v3dp`).
+   including the corpus and `make test-v3dp`). A tree set up before needs only the patches added
+   since (0023 on 2026-12-15); then build both compilers again.
 5. `bash dev/host-setup/build_vbcc.sh` if you work on the vbcc client side.
 6. Optional: `bash dev/fetch_external.sh` puts the plan's reference sources (PiStorm3D,
    MiniGL glue, Mesa's V3D code, OS4 SDL and gl4es glue, glSnoop, Emu68) into `external/`.
@@ -84,9 +84,10 @@ upstream ioquake3 into `~/ioq3-upstream`). `IOQ3_SRC` and `IOQ3_UP_SRC` point th
 of your own instead. Changes to those sources are patches in `ports/ioq3*/patches/`.
 The Quake III game data (`baseq3/pak*.pk3`, a retail copy) is only needed on the Amiga.
 
-**Access:** `ogles2` and `ioq3-amiga` are private GitHub repositories; ask the owner to add
-you as a collaborator. Git inside WSL then needs your GitHub login, which it can take from
-Git for Windows' credential manager (one line, once):
+**Access:** the repositories are public (`ogles2`, `ogles2pi3`, `ogles3`, `ioq3-amiga`, `amictl`) but for
+`amigent`, the Pi 3 station's fork; ask the owner to add you as a collaborator there, and to the
+others to push. Git inside WSL then needs your GitHub login, which it can take from Git for
+Windows' credential manager (one line, once):
 
 ```sh
 git config --global credential.helper "/mnt/c/Program\ Files/Git/mingw64/bin/git-credential-manager.exe"
@@ -132,6 +133,14 @@ none), and once installed with `Execute Install-ogles2 ALL` (the station cannot 
 script's `Ask`s: its commands' input is empty, which answers no to each). §13 has the 1.3
 run. `bash tests/a1200/beta_run.sh` does the first through amigent on either card and checks
 the logs: every program linked from `Examples/shaders/`, nothing compiled (PI3_PLAN §10, 1.4-beta1).
+
+**Making a beta** (as 1.5-beta3, 22d7d60): commit the compiler's sources, build both compilers from that
+commit (`build_m68k.sh`, `build_host.sh`; `build_release.sh` refuses others) and run `compare_vc4p.sh`,
+`compare_v3dp.sh` and `v42_unchanged.sh check`; set `OGLES2_RELEASE` and the date in
+`ogles2/ogles2_internal.h`; name the release in `README.md`, `release/ReadMe` (what is new, what was
+tested), `GettingStarted.txt` and `Install-ogles2`; `bash release/build_release.sh dist sdl`; test the
+archives on the Amiga; commit, tag (`git tag -a v<release>`), push, and make the GitHub pre-release with
+the files of `release/dist/`. GitHub only with the owner's word for it.
 
 ### The remote test station
 
@@ -348,7 +357,14 @@ Each of these cost real time once.
   `LIBS:ogles2.library` installed (the release's installer) every package runs that one, and
   with `LIBS:v3dglslc` installed the compiler is always there. Before running packages, check
   `List LIBS:ogles2#? LIBS:v3dglslc` on the station; uninstall (ReadMe, "Installing") to test
-  a build.
+  a build, or leave `LIBS:` alone: programs opening it with `OGLES2Open` take the library in
+  `libs/` beside them when it is the newer. So build the test library as 1.99 (a copy of the tree
+  with `OGLES2_LIB_REVISION` 99, `make B=<own directory> EXTRA_CFLAGS=-DOGLES2_LOG_SYNC`) and run
+  `LIB=<it> p5_run.sh ...`, which puts it there; the log's first line says 1.99.
+- **The Pi 3's `GL_RENDERER` has "V3D" in it** ("VideoCore IV V3D 2.1"): a test that asks which Pi it
+  runs on looks for "VideoCore IV" (`m6_vsync` took it for a Pi 4, 2026-12-15).
+- **`vsync_probe` and `vsync_watch` only on the Pi 4 card** (packages `vsync-1`, `vsync-4`; `vsync-2` uses the
+  probe too): they wait for the display scaler's frame counter at the Pi 4's place, with no limit.
 
 ## Licences
 

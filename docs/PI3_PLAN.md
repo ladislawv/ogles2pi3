@@ -1287,44 +1287,48 @@ Everything that can run here runs here first (the developer, 2026-11-03).
 
 ## 10. Status and next steps
 
-**Where it stands, for whoever picks it up (2026-11-07, branch `main`; `pi3-p5` merged into it):** the Pi 3 side is
-finished and tested on the card. P5 (the VC4 backend) is done; P6 on the Pi 3 card is done: dEQP-GLES2's
-whole list 17,047 of 17,165 pass, its 18 failures all in Mesa vc4's own baseline (item 6 below); every
-regression package without a FAIL; Quake III 32.8 fps, glmark2 70; glCopyTex* and glGenerateMipmap on
-the GPU; a program compiles once (at its link) for the usual first draw; the disk cache has a size. **The
-Pi 4 card's regression and speed against 1.3.3 are done too (2026-11-07, the last entry below): every
-package as before, Quake III as fast, gears about 1 % slower; dEQP-GLES2's whole list as the Pi 4's
-earlier runs (one case once, not reproduced).** The details are in the dated entries below,
-the newest last. **Next, in order:**
-1. (Done 2026-11-07.) The Pi 4 card: regression and benchmarks. To repeat it: swap the card (a reboot);
-   through amigent with the PC compiling (`BRIDGE_PORT=6804 bash tests/a1200/p5_run.sh <packages>`, as on
-   the Pi 3 card: the Pi 4's amigentd answers on the same address), or `bash tests/a1200/p2_checks.sh`
-   through amictl (the Amiga compiling: slower); the speed against 1.3.3's library
-   (`git show v1.3.3:release/dist/ogles2-1.3.3.lha`'s `Libs/ogles2.library`) with `LIB=<library> p5_run.sh m6-1` and
-   `m6-5 ARGS=FRAMES=0`, alternating, or `p2_speed.sh` with `REF_LIB`. dEQP on the Pi 4 is optional before
-   P7 (its own baseline is in `DEVELOPMENT_PLAN.md`); `RAMCACHE=1` shortens it (item 6).
-2. (Done 2026-11-07.) **Release 1.4-beta1 from this repository (PD10, below)**: tested on both cards,
-   its archives in `release/dist/` (1.3.3's in its tag), tag `v1.4-beta1` (a14831e) and a GitHub
-   pre-release on `ladislawv/ogles2pi3` with the six archives and `SHA256SUMS`; nothing in `ogles2`.
-3. **P7: into `ogles2`** (PD8, §8), **postponed by the developer (2026-11-07)**: merge this branch there
-   (the build root back to `~/ogles2-build`), check both cards again, then the release
-   (`release/build_release.sh`, one library and one compiler for both, one whole dEQP pass as the
-   release's check). Nothing is pushed to `ogles2` before the developer says so.
-4. Optional: Mesa's mipmap picture for `vc4_draw` (the Pi 3 under Linux, §6); the Wi-Fi drops of the
-   A1200's link on the Pi 3 card (cause unknown, the station's and not the library's; the scripts work
-   around them); ERRSTAT VCMRE, logged for some renders with right pictures (item 5).
+**Where it stands, for whoever picks it up (2026-12-15, when the project went to another developer):** work on
+branch **`ogles2pi3-beta`**. Its newest release is **1.5-beta3** (tag `v1.5-beta3`, 22d7d60, a GitHub pre-release). `main` is at
+1.4-beta1 (2026-11-08): everything in it is in `ogles2pi3-beta` too, 35 commits further at the release.
 
-**Branch `ogles2pi3-beta` (`ogles2pi3-beta2` until its rename on 2026-11-20; 2026-11-19, the developer's request; done on the Pi 4 card, released as
-1.4-beta3 on 2026-11-20):** ogles3's 16-bit texture upload fixes, both backends, and its vsync fix (the
-swap on the HVS's frame counter) for the Pi 4 card (the Pi 3 card's postponed): the last entries below,
-"Plan: ogles3's 16-bit upload fixes", "Plan: ogles3's vsync fix" and "Release 1.4-beta3". Since then
-(2026-12-02, released as 1.4-beta4's archives the same day): ogles3's colour undefined after `aglSwapBuffers`
-(`OGLES2_CCT_PISTORM_SWAP_BEHAVIOR`, destroyed by default but for an application's bitmap; Quake III at
-1920x1080 9 % faster on the Pi 4 card), the last two entries of that day below. The screen buffers and the library 1.5 (2026-12-05 to 12-08, released as
-1.5-beta1; `DEVELOPMENT_PLAN.md` §7.2 from "Page flipping revisited" on). **All of it has run on the Pi 3 card since
-(2026-12-12 to 12-15: dEQP-GLES2 whole, the regression packages, `m6-9`; "Release 1.5-beta3", the last entry below).
-Still owed there:** the upload package, `p5-1`, Quake III with `r_swapInterval 1` and
-with the colour destroyed against preserved, the card's own vsync (step 3, postponed).
+- **Both cards work** with one library (1.5) and one compiler. dEQP-GLES2's must-pass list: the Pi 3 17,047 of 17,181
+  passed with beta 2's compiler; by its logs 16 failures are left with beta 3's, all in Mesa vc4's own baseline
+  (`texture` 11, `clipping` 3, `multisample` in 4x MSAA 2). The Pi 4 (2026-12-10): 25 cube-map and texture-function cases, known,
+  and `la88_cube_pot` once (`DEVELOPMENT_PLAN.md` §13, issue 7).
+- **What came since 1.4-beta1**, each with its entry below or in `DEVELOPMENT_PLAN.md`: 16-bit texture uploads and the Pi 4's vsync on
+  the HVS's frame counter (1.4-beta3); the colour undefined after `aglSwapBuffers` (1.4-beta4); double and triple buffering, the
+  library 1.5 (1.5-beta1; `DEVELOPMENT_PLAN.md` §7.2 from "Page flipping revisited" on); the binner's tile state address, `ogles2`'s
+  GitHub issue 7, Pi 4 only (1.5-beta2); large shaders on the Pi 3, patch 0023 (1.5-beta3). All of it has run on the Pi 3 card
+  (2026-12-12 to 12-15), all but beta 3's archives on the Pi 4 card.
+
+**Next, in order:**
+1. **The one open fault: `boing2026 TOUR` failed once on the Pi 3** (2026-12-15, "Release 1.5-beta3", the last entry below): the program
+   gone, its window and context left. Not seen again in 13 tours. Not tried: the same session as then, the regression packages
+   (`p5_run.sh m1-9 m2-4 m2-5 m4-1 m5-1 m6-6 m7-6 m8-1 m6-9`) and right after them the user archive's examples. Leave the crash window
+   open and write down its PC. 1.5-beta3's release notes name it as a known problem.
+2. **Owed on the Pi 3 card:** the upload package, `p5-1`, Quake III with `r_swapInterval 1` and with the colour destroyed against
+   preserved. Optional: the whole dEQP list with beta 3's compiler (about six hours; only `uniform_api` was run).
+3. **Owed for 1.5-beta3:** its archives on the Pi 4 card (the library is beta 2's code, the compiler's Pi 4 output unchanged); the
+   SDK and SDL archives have run on neither.
+4. **The station's `LIBS:`** has an own `ogles2.library` 1.5 of 2026-12-10 (370,940 bytes, called "1.5-beta2"), without issue 7's fix,
+   its source not here, and a compiler of 2026-12-02. Installing beta 3 there needs the owner's permission. Until then it wins over a
+   package's library of the same version: test with a library built as 1.99 (CONTRIBUTING.md, "Traps").
+5. **P7: into `ogles2`** (PD8, §8), **postponed by the owner (2026-11-07)**: merge this branch there (the build root back to
+   `~/ogles2-build`), check both cards again, then the release (`release/build_release.sh`, one library and one compiler for
+   both, one whole dEQP pass as the release's check). Nothing is pushed to `ogles2` before the owner says so. Whether `main` here
+   takes over `ogles2pi3-beta` is the owner's decision too.
+6. Optional: the Pi 3's own vsync on the HVS's counter ("Plan: ogles3's vsync fix", step 3, postponed; `WaitBOVP` works: 60 fps,
+   about one refresh in 30 s missed); Mesa's mipmap picture for `vc4_draw` (the Pi 3 under Linux, §6); the A1200 leaving the network on
+   the Pi 3 card, twice on 2026-12-15 during an upload (cause unknown, nothing of ogles2 running); ERRSTAT VCMRE, logged for some renders
+   with right pictures (item 5).
+
+To repeat the Pi 4 card's regression and speed (done last on 2026-11-07 against 1.3.3): swap the card (a reboot); through amigent with the
+PC compiling (`BRIDGE_PORT=6804 bash tests/a1200/p5_run.sh <packages>`, as on the Pi 3 card: the Pi 4's amigentd answers on the same
+address), or `bash tests/a1200/p2_checks.sh` through amictl (the Amiga compiling: slower); the speed against 1.3.3's library
+(`git show v1.3.3:release/dist/ogles2-1.3.3.lha`'s `Libs/ogles2.library`) with `LIB=<library> p5_run.sh m6-1` and
+`m6-5 ARGS=FRAMES=0`, alternating, or `p2_speed.sh` with `REF_LIB`. `RAMCACHE=1` shortens dEQP (item 6 of the list further below).
+
+The dated entries below have the details, the newest last.
 
 How to work on the card: CONTRIBUTING.md, "The Pi 3 card and the amigent station" (packages with
 `p5_run.sh`, dEQP with `p6_deqp.sh` and `p6_watch.sh`, why a program compiles at a draw with
@@ -1332,7 +1336,7 @@ How to work on the card: CONTRIBUTING.md, "The Pi 3 card and the amigent station
 were written on, read that section's "Another machine" first.
 
 **Done (2026-11-03):**
-- Repository `ladislawv/ogles2pi3` (private) made from `ogles2` (`main` at release 1.3.3, its
+- Repository `ladislawv/ogles2pi3` (private then, public since) made from `ogles2` (`main` at release 1.3.3, its
   history and tags); cloned on the build machine at `C:\- CPP\ogles2pi3`.
 - The plan: written, reviewed against this repository, then checked against the sources named at
   the top (Mesa's vc4 driver at the pinned commit, Raspberry Pi's Linux and userland, Emu68,
